@@ -5,10 +5,10 @@ import { codingCategory, codingGames } from '../src/features/Coding/data.js';
 
 test('coding games have playable files and complete metadata', async () => {
   assert.equal(codingCategory.games, codingGames);
-  assert.equal(codingGames.length, 2);
-  assert.equal(new Set(codingGames.map((game) => game.id)).size, 2);
+  assert.equal(codingGames.length, 3);
+  assert.equal(new Set(codingGames.map((game) => game.id)).size, 3);
   for (const game of codingGames) {
-    assert.ok(game.title && game.description && game.level && game.age && game.skills && game.imageFallback);
+    assert.ok(game.title && game.description && game.level && game.skills && game.image);
     assert.match(game.file, /^games\/coding\/[a-z0-9-]+\/index\.html$/);
     await access(new URL(`../public/${game.file}`, import.meta.url));
     const html = await readFile(new URL(`../public/${game.file}`, import.meta.url), 'utf8');

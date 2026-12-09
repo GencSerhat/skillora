@@ -8,9 +8,9 @@
 
 | Kategori | Oyunlar |
 |----------|---------|
-| 🖱️ Mouse | Robo Planet, Lumina II – Kayıp Işık Krallığı, Chroma Studio |
-| ⌨️ Keyboard | Klavye Şehri, Kozmik Kurye, Lezzet Ekspresi |
-| 💻 Kodlama | Robot Quest Academy, CodeShift |
+| 🖱️ Mouse | Robo Planet, Lumina II – Kayıp Işık Krallığı, Chroma Studio, Peynir Avı |
+| ⌨️ Keyboard | Klavye Şehri, Kozmik Kurye, Lezzet Ekspresi, Balon Patlat |
+| 💻 Kodlama | Robot Quest Academy, CodeShift, Robot Yolculuğu |
 
 ## 🚀 Hızlı Başlangıç
 
@@ -99,14 +99,17 @@ public/games/
 ├── mouse/
 │   ├── robo-planet/index.html
 │   ├── lumina-2/index.html
-│   └── chroma-studio/index.html
+│   ├── chroma-studio/index.html
+│   └── cheese-hunt/index.html
 ├── keyboard/
 │   ├── klavye-sehri/index.html
 │   ├── kozmik-kurye/index.html
-│   └── lezzet-ekspresi/index.html
+│   ├── lezzet-ekspresi/index.html
+│   └── balloon-pop/index.html
 └── coding/
     ├── robot-quest/index.html
-    └── codeshift/index.html
+    ├── codeshift/index.html
+    └── robot-journey/index.html
 ```
 
 ## 📦 Teknoloji Stack

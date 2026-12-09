@@ -29,6 +29,15 @@ export const mouseGames = [
     file: 'games/mouse/chroma-studio/index.html',
     image: 'images/games/mouse/chroma-studio.webp',
   },
+  {
+    id: 'cheese-hunt',
+    title: 'Peynir Avı',
+    description: 'Peynirleri topla, sürükle ve sürpriz kutuları aç! Mouse kullanma becerilerini geliştir.',
+    level: 'Sürpriz Seviyeleri',
+    skills: 'Tıklama, sürükleme, hızlı refleks',
+    file: 'games/mouse/cheese-hunt/index.html',
+    image: 'images/games/mouse/cheese-hunt.webp',
+  },
 ];
 
 export const mouseCategory = {

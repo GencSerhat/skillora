@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Balon Patlat – Klavye Oyunu</title>
+<meta name="claude:search" content="Çocuklar için klavye oyunu. Ekrandan düşen harfli balonları klavyede doğru tuşa basarak patlatırsınız. İlkokul seviyesi, seviyeler ilerledikçe yeni harfler eklenir. Typing game, falling letters, balloon pop.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--sky1:#bfe6ff;--sky2:#e9f7ff;--ink:#16324f;--card:#ffffff;--accent:#ff5d73;--sun:#ffc93c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sky1:#12284a;--sky2:#1d3f6e;--ink:#f2f8ff;--card:#223a5e}}
+:root[data-theme="dark"]{--sky1:#12284a;--sky2:#1d3f6e;--ink:#f2f8ff;--card:#223a5e}
+html,body{height:100%;margin:0}
+body{font-family:"Baloo 2","Trebuchet MS","Comic Sans MS",sans-serif;color:var(--ink);background:linear-gradient(var(--sky1),var(--sky2));display:flex;flex-direction:column;overflow:hidden}
+#hud{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;font-weight:800;font-size:clamp(16px,3.5vw,26px)}
+.pill{background:var(--card);border-radius:999px;padding:2px 16px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+#hearts{letter-spacing:2px}
+#stage{position:relative;flex:1;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
+#panel{background:var(--card);border-radius:28px;padding:24px 32px;text-align:center;max-width:460px;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+#panel h1{margin:0 0 6px;font-size:clamp(34px,8vw,56px);line-height:1;color:var(--accent)}
+#panel p{margin:6px 0;font-size:clamp(17px,3.6vw,22px)}
+button{font:inherit;font-weight:800;font-size:clamp(20px,4vw,28px);background:var(--sun);color:#16324f;border:0;border-radius:999px;padding:8px 36px;margin-top:12px;cursor:pointer;box-shadow:0 5px 0 #d9a21c}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #d9a21c}
+button:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="pill">Puan: <span id="score">0</span></div>
+  <div class="pill">Seviye <span id="level">1</span>: <span id="lname">Ana harfler</span></div>
+  <div class="pill" id="hearts" aria-label="Canlar"></div>
+</div>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="overlay">
+    <div id="panel">
+      <h1 id="title">Balon Patlat!</h1>
+      <p id="msg">Balonun üstündeki harfe, rakama ya da kelimeye klavyeden bas, balonu patlat. 12 seviye var: harflerden kelimelere kadar!</p>
+      <button id="go">Başla</button>
+      <p style="font-size:16px;opacity:.8">Enter veya boşluk tuşuyla da başlayabilirsin.</p>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+var cv=document.getElementById('c'),ctx=cv.getContext('2d');
+var W=0,H=0;
+function resize(){var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+window.addEventListener('resize',resize);resize();
+
+var groups=["AEKLN","MOTRS","UİBDY","ZCGHP","IVFJ","ÇŞÖÜĞ"];
+var w2=["AT","EV","EL","AY","SU","UN","İP","OK","ARI","KUŞ","BAL","GÜL","SÜT","DAĞ","YOL","KAR","TOP"];
+var w3=["KEDİ","ELMA","OKUL","KİTAP","BALIK","ÇİÇEK","MASA","KALEM","ARABA","ŞEKER","DENİZ","BULUT"];
+var w4=["DEFTER","KARPUZ","ARKADAŞ","KELEBEK","YAĞMUR","ÖĞRENCİ","SOKAK","KLAVYE"];
+var w5=["BİLGİSAYAR","ÖĞRETMEN","OKYANUS","ÇİKOLATA","KÜTÜPHANE","ARKADAŞLIK","KAPLUMBAĞA","MACERA"];
+var LV=[{t:"Ana harfler",g:1},{t:"Yeni harfler",g:2},{t:"Daha çok harf",g:3},{t:"Harf ustası",g:4},{t:"Neredeyse hepsi",g:5},{t:"Tüm harfler",g:6},{t:"Rakamlar",g:6,d:1},{t:"Kısa kelimeler",W:w2,need:8},{t:"Orta kelimeler",W:w3,need:8},{t:"Uzun kelimeler",W:w4,need:8},{t:"Çok uzun kelimeler",W:w5,need:8},{t:"Klavye ustası",W:w2.concat(w3,w4,w5),need:10}];
+var colors=["#ff5d73","#ffa23c","#ffd23c","#4cd9a0","#4cb5ff","#a97bff","#ff7bd0"];
+var S={on:false,score:0,popped:0,lives:5,level:1,balloons:[],parts:[],floats:[],t:0,spawn:0,combo:0,shake:0};
+var el={score:document.getElementById('score'),level:document.getElementById('level'),hearts:document.getElementById('hearts'),
+ overlay:document.getElementById('overlay'),title:document.getElementById('title'),msg:document.getElementById('msg'),go:document.getElementById('go')};
+
+var ac=null;
+function beep(f,d,type,v){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();var o=ac.createOscillator(),g=ac.createGain();
+ o.type=type||'sine';o.frequency.value=f;g.gain.value=v||.15;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
+ o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+
+function pick(){var L=LV[S.level-1];if(L.W)return L.W[Math.floor(Math.random()*L.W.length)];
+ var s="";for(var i=0;i<L.g;i++)s+=groups[i];if(L.d)s+="1234567890";return s[Math.floor(Math.random()*s.length)]}
+function drawHearts(){var h="";for(var i=0;i<5;i++)h+=i<S.lives?"❤️":"🤍";el.hearts.textContent=h}
+function hud(){el.score.textContent=S.score;el.level.textContent=S.level;document.getElementById('lname').textContent=LV[S.level-1].t;drawHearts()}
+
+function spawn(){
+  var L=LV[S.level-1],ch=pick(),r=Math.max(30,Math.min(44,W/16)),fs=Math.round(r*1.05);
+  if(ch.length>1)fs=Math.round(Math.min(r*.6,(W-50)/(ch.length*.72)));
+  ctx.font="800 "+fs+"px 'Baloo 2','Trebuchet MS',sans-serif";
+  var rx=ch.length>1?Math.max(r*.9,ctx.measureText(ch).width/2+14):r*.9;
+  S.balloons.push({x:rx+Math.random()*Math.max(0,W-2*rx),y:-r*1.4,r:r,rx:rx,fs:fs,i:0,ch:ch,c:colors[Math.floor(Math.random()*colors.length)],
+   vy:(L.W?30+S.level*4:46+S.level*8)+S.bonus*5+Math.random()*12,ph:Math.random()*6.28});
+}
+function burst(b){
+  for(var i=0;i<16;i++){var a=Math.random()*6.28,s=80+Math.random()*180;
+   S.parts.push({x:b.x,y:b.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.7,c:b.c})}
+}
+function start(){
+  S.on=true;S.score=0;S.popped=0;S.lives=5;S.level=1;S.inLevel=0;S.bonus=0;S.target=null;S.balloons=[];S.parts=[];S.floats=[];S.spawn=0;S.combo=0;
+  el.overlay.classList.add('hidden');hud();last=performance.now();
+}
+function end(){
+  S.on=false;el.title.textContent="Oyun bitti!";
+  el.msg.textContent="Harika oynadın! "+S.score+" puan topladın ve "+S.level+". seviyeye ulaştın.";
+  el.go.textContent="Tekrar oyna";el.overlay.classList.remove('hidden');el.go.focus();
+}
+function trKey(k){if(k.length!==1)return null;return k.toLocaleUpperCase('tr-TR')}
+
+document.addEventListener('keydown',function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(!S.on){if(e.key==='Enter'||e.key===' '){e.preventDefault();start()}return}
+  var k=trKey(e.key);if(!k||k===' ')return;
+  e.preventDefault();
+  var best=S.target&&S.balloons.indexOf(S.target)>=0?S.target:null;
+  if(best){if(best.ch[best.i]!==k)best=null}
+  else{S.target=null;S.balloons.forEach(function(b){if(b.i===0&&b.ch[0]===k&&(!best||b.y>best.y))best=b})}
+  if(best){
+    best.i++;
+    if(best.i<best.ch.length){S.target=best;beep(420+best.i*40,.08,'triangle',.1);return}
+    S.target=null;
+    S.balloons.splice(S.balloons.indexOf(best),1);burst(best);
+    S.combo++;S.popped++;S.inLevel++;var pts=best.ch.length*10+Math.min(S.combo,10);S.score+=pts;
+    S.floats.push({x:best.x,y:best.y,t:1,txt:"+"+pts});
+    beep(520+Math.min(S.combo,12)*45,.15,'triangle');
+    if(S.inLevel>=(LV[S.level-1].need||10)){
+      S.inLevel=0;
+      if(S.level<LV.length){S.level++;S.floats.push({x:W/2,y:H/2,t:1.8,txt:"Seviye "+S.level+"! 🎉",big:1});beep(880,.3,'square',.1)}
+      else{S.bonus++;S.floats.push({x:W/2,y:H/2,t:1.8,txt:"Daha hızlı! 🚀",big:1});beep(990,.3,'square',.1)}
+    }
+    hud();
+  }else{S.combo=0;S.shake=.2;beep(150,.15,'sawtooth',.08)}
+});
+el.go.addEventListener('click',start);
+
+var last=performance.now();
+function loop(now){
+  var dt=Math.min(.05,(now-last)/1000);last=now;
+  ctx.clearRect(0,0,W,H);
+  if(S.on){
+    S.t+=dt;S.spawn-=dt;
+    if(S.spawn<=0){spawn();S.spawn=LV[S.level-1].W?Math.max(1.5,3.4-S.level*.12-S.bonus*.1):Math.max(.8,2.1-S.level*.13)}
+    for(var i=S.balloons.length-1;i>=0;i--){var b=S.balloons[i];
+      b.y+=b.vy*dt;b.x+=Math.sin(S.t*1.6+b.ph)*18*dt;
+      if(b.y-b.r>H){S.balloons.splice(i,1);S.lives--;S.combo=0;S.shake=.3;beep(110,.3,'sawtooth',.12);hud();
+        if(S.lives<=0){end();break}}}
+  }
+  S.shake=Math.max(0,S.shake-dt);
+  ctx.save();if(S.shake>0)ctx.translate((Math.random()-.5)*6,0);
+  S.balloons.forEach(drawBalloon2);
+  ctx.restore();
+  for(var j=S.parts.length-1;j>=0;j--){var p=S.parts[j];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;p.l-=dt;
+    if(p.l<=0){S.parts.splice(j,1);continue}
+    ctx.globalAlpha=Math.max(0,p.l/.7);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,5,0,6.28);ctx.fill()}
+  ctx.globalAlpha=1;
+  for(var k=S.floats.length-1;k>=0;k--){var f=S.floats[k];f.t-=dt;f.y-=40*dt;
+    if(f.t<=0){S.floats.splice(k,1);continue}
+    ctx.globalAlpha=Math.min(1,f.t);ctx.fillStyle="#16324f";ctx.textAlign="center";
+    ctx.font="800 "+(f.big?44:26)+"px 'Baloo 2',sans-serif";ctx.fillText(f.txt,f.x,f.y)}
+  ctx.globalAlpha=1;
+  requestAnimationFrame(loop);
+}
+function drawBalloon(b){
+  ctx.strokeStyle="rgba(22,50,79,.5)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x,b.y+b.r*1.25);
+  ctx.quadraticCurveTo(b.x+8,b.y+b.r*1.7,b.x,b.y+b.r*2.1);ctx.stroke();
+  ctx.fillStyle=b.c;ctx.beginPath();ctx.ellipse(b.x,b.y,b.r*.9,b.r*1.15,0,0,6.28);ctx.fill();
+  ctx.beginPath();ctx.moveTo(b.x,b.y+b.r*1.1);ctx.lineTo(b.x-6,b.y+b.r*1.4);ctx.lineTo(b.x+6,b.y+b.r*1.4);ctx.closePath();ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.4)";ctx.beginPath();ctx.ellipse(b.x-b.r*.35,b.y-b.r*.5,b.r*.18,b.r*.32,.5,0,6.28);ctx.fill();
+  ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.font="800 "+Math.round(b.r*1.05)+"px 'Baloo 2','Trebuchet MS',sans-serif";ctx.fillText(b.ch,b.x,b.y+2);ctx.textBaseline="alphabetic";
+}
+function drawBalloon2(b){
+  var rx=b.rx,ry=b.r*1.15;
+  ctx.strokeStyle="rgba(22,50,79,.5)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x,b.y+ry);ctx.quadraticCurveTo(b.x+8,b.y+ry+b.r*.45,b.x,b.y+ry+b.r*.85);ctx.stroke();
+  ctx.fillStyle=b.c;ctx.beginPath();ctx.ellipse(b.x,b.y,rx,ry,0,0,6.28);ctx.fill();
+  ctx.beginPath();ctx.moveTo(b.x,b.y+ry-2);ctx.lineTo(b.x-6,b.y+ry+8);ctx.lineTo(b.x+6,b.y+ry+8);ctx.closePath();ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.4)";ctx.beginPath();ctx.ellipse(b.x-rx*.5,b.y-ry*.45,b.r*.18,b.r*.32,.5,0,6.28);ctx.fill();
+  if(b===S.target){ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(b.x,b.y,rx,ry,0,0,6.28);ctx.stroke()}
+  ctx.font="800 "+b.fs+"px 'Baloo 2','Trebuchet MS',sans-serif";ctx.textBaseline="middle";ctx.textAlign="left";
+  var w=ctx.measureText(b.ch).width,x=b.x-w/2,typed=b.ch.slice(0,b.i);
+  ctx.fillStyle="rgba(22,50,79,.5)";ctx.fillText(typed,x,b.y+2);
+  ctx.fillStyle="#fff";ctx.fillText(b.ch.slice(b.i),x+ctx.measureText(typed).width,b.y+2);
+  ctx.textAlign="center";ctx.textBaseline="alphabetic";
+}
+drawHearts();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

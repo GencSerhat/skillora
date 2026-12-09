@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Peynir Avı – Fare Oyunu</title>
+<meta name="claude:search" content="Çocuklar için fare kullanmayı öğreten basit bir oyun. Oyuncu 5 seviye boyunca tıklayarak peynirleri toplar, sürükleyerek peyniri fare deliğine götürür ve çift tıklayarak sürpriz kutuları açar. Renkli, büyük butonlu bir ilkokul oyunu.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff4d6;--ink:#3b2a1a;--card:#ffffff;--a:#ff8a3d;--b:#3aa76d;--c:#4a7bd8;--hole:#5a3a22;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a2216;--ink:#fff1d0;--card:#3a2f1e;--hole:#150d06}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Comic Sans MS","Chalkboard SE","Trebuchet MS",sans-serif;user-select:none;-webkit-user-select:none}
+.wrap{max-width:760px;margin:0 auto;padding:12px;display:flex;flex-direction:column;height:100%}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:1rem}
+h1{font-size:1.3rem;margin:0}
+.pill{background:var(--card);border-radius:999px;padding:6px 14px;font-weight:bold}
+.tabs{display:flex;gap:8px;margin:10px 0}
+.tabs button{flex:1;font:inherit;font-size:1rem;padding:12px 6px;border:3px solid var(--ink);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--a);color:#fff}
+.msg{min-height:2.6em;font-size:1.1rem;text-align:center;margin:4px 0}
+#field{position:relative;flex:1;min-height:300px;background:var(--card);border:3px dashed var(--ink);border-radius:20px;overflow:hidden;touch-action:none}
+.item{position:absolute;font-size:3rem;cursor:pointer;line-height:1;transition:transform .12s}
+.item:hover{transform:scale(1.2)}
+.hole{position:absolute;right:14px;bottom:14px;width:110px;height:70px;background:var(--hole);border-radius:55px 55px 12px 12px;display:flex;align-items:flex-start;justify-content:center;font-size:1.6rem;padding-top:6px}
+.pop{position:absolute;pointer-events:none;font-size:2rem;animation:up .8s forwards}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none;opacity:0}}
+.reset[hidden]{display:none}.reset{font:inherit;margin-top:8px;padding:10px;border:0;border-radius:12px;background:var(--c);color:#fff;font-size:1rem;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>🐭 Peynir Avı</h1><span class="pill" id="lvl">Seviye 1 / 5</span><span class="pill">⭐ <span id="score">0</span></span></header>
+  <div class="tabs" role="group" aria-label="Oyun seç">
+    <button data-m="click" aria-pressed="true">👆 Tıkla</button>
+    <button data-m="drag" aria-pressed="false">✋ Sürükle</button>
+    <button data-m="dbl" aria-pressed="false">⚡ Çift tıkla</button>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div id="field"></div>
+  <button class="reset" id="next" hidden style="background:var(--b)">Sonraki</button>
+  <button class="reset" id="reset">Baştan başla</button>
+</div>
+<script>
+const field=document.getElementById('field'),msg=document.getElementById('msg'),scoreEl=document.getElementById('score'),lvlEl=document.getElementById('lvl'),nextBtn=document.getElementById('next');
+let mode='click',score=0,left=0,lvl={click:0,drag:0,dbl:0},movers=[],raf=0,done=false;
+const MAX=5;
+const cfg={
+ click:{n:[5,8,10,13,16],size:[3.6,3,2.6,2.2,1.9],speed:[0,0,0.8,1.6,2.4]},
+ drag:{n:[2,3,4,5,6],hole:[150,130,110,100,90],speed:[0,0,0,1,1.8]},
+ dbl:{n:[3,4,6,8,10],bad:[0,0,2,3,4],speed:[0,0,0,1,2]}
+};
+const texts={click:'Fare ile peynirlere TIKLA! Hepsini topla.',drag:'Peyniri tut, SÜRÜKLE ve fare deliğine bırak.',dbl:'Hediye kutusuna ÇOK HIZLI iki kere tıkla!'};
+function rnd(a,b){return Math.floor(a+Math.random()*(b-a))}
+function setScore(n){score=Math.max(0,n);scoreEl.textContent=score}
+function pop(x,y,t){const p=document.createElement('div');p.className='pop';p.textContent=t;p.style.left=x+'px';p.style.top=y+'px';field.appendChild(p);setTimeout(()=>p.remove(),800)}
+function addMover(el,sp){const a=Math.random()*6.28;const m={el,x:el.offsetLeft,y:el.offsetTop,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp};if(sp>0)movers.push(m);return m}
+function loop(){const w=field.clientWidth,h=field.clientHeight;
+ for(const m of movers){if(!m.el.isConnected||m.el.dataset.drag)continue;
+  m.x+=m.vx;m.y+=m.vy;const mw=m.el.offsetWidth,mh=m.el.offsetHeight;
+  if(m.x<0||m.x>w-mw)m.vx*=-1;if(m.y<0||m.y>h-mh)m.vy*=-1;
+  m.x=Math.min(Math.max(m.x,0),w-mw);m.y=Math.min(Math.max(m.y,0),h-mh);
+  m.el.style.left=m.x+'px';m.el.style.top=m.y+'px'}
+ raf=requestAnimationFrame(loop)}
+function place(el,pad){const w=field.clientWidth,h=field.clientHeight;el.style.left=rnd(10,Math.max(20,w-80))+'px';el.style.top=rnd(10,Math.max(20,h-pad))+'px'}
+function finish(){
+  done=true;const L=lvl[mode];
+  if(L<MAX-1){msg.textContent='🎉 Seviye '+(L+1)+' bitti! Harikasın!';nextBtn.hidden=false;nextBtn.textContent='Seviye '+(L+2)+'’e geç ▶'}
+  else{msg.textContent='🏆 Bu oyunun tüm seviyelerini bitirdin! Şampiyon fare sensin! Başka oyunu dene.';nextBtn.hidden=false;nextBtn.textContent='Baştan oyna'}
+}
+function start(){
+  cancelAnimationFrame(raf);movers=[];done=false;nextBtn.hidden=true;
+  field.innerHTML='';const L=lvl[mode],c=cfg[mode];
+  lvlEl.textContent='Seviye '+(L+1)+' / '+MAX;
+  msg.textContent=texts[mode];
+  if(mode==='click'){
+    left=c.n[L];
+    for(let i=0;i<c.n[L];i++){const e=document.createElement('div');e.className='item';e.textContent='🧀';e.style.fontSize=c.size[L]+'rem';place(e,80);field.appendChild(e);addMover(e,c.speed[L]);
+      e.addEventListener('click',()=>{pop(e.offsetLeft,e.offsetTop,'+1');e.remove();setScore(score+1);if(--left===0)finish()})}
+  }else if(mode==='drag'){
+    left=c.n[L];
+    const hole=document.createElement('div');hole.className='hole';hole.textContent='🐭';hole.style.width=c.hole[L]+'px';field.appendChild(hole);
+    if(c.speed[L]){hole.style.bottom='auto';hole.style.top='20px';const hm={el:hole,x:0,y:20,v:c.speed[L]};
+      (function mv(){if(!hole.isConnected)return;const mx=field.clientHeight-80;hm.y+=hm.v;if(hm.y<10||hm.y>mx)hm.v*=-1;hole.style.top=hm.y+'px';requestAnimationFrame(mv)})()}
+    for(let i=0;i<c.n[L];i++){const e=document.createElement('div');e.className='item';e.textContent='🧀';e.style.left=rnd(10,Math.max(20,field.clientWidth-220))+'px';e.style.top=rnd(10,Math.max(20,field.clientHeight-90))+'px';
+      let dx=0,dy=0,on=false;
+      e.addEventListener('pointerdown',ev=>{on=true;dx=ev.clientX-e.offsetLeft;dy=ev.clientY-e.offsetTop;e.setPointerCapture(ev.pointerId)});
+      e.addEventListener('pointermove',ev=>{if(on){e.style.left=(ev.clientX-dx)+'px';e.style.top=(ev.clientY-dy)+'px'}});
+      e.addEventListener('pointerup',()=>{on=false;const a=e.getBoundingClientRect(),b=hole.getBoundingClientRect(),cx=a.left+a.width/2,cy=a.top+a.height/2;
+        if(cx>b.left&&cx<b.right&&cy>b.top&&cy<b.bottom){pop(e.offsetLeft,e.offsetTop,'😋');e.remove();setScore(score+2);if(--left===0)finish()}});
+      field.appendChild(e)}
+  }else{
+    left=c.n[L];
+    const mk=(t,good)=>{const e=document.createElement('div');e.className='item';e.textContent=t;place(e,80);field.appendChild(e);addMover(e,c.speed[L]);
+      if(good){e.addEventListener('dblclick',()=>{pop(e.offsetLeft,e.offsetTop,['🧀','⭐','🎈','🍀','🐭'][rnd(0,5)]);e.remove();setScore(score+3);if(--left===0)finish()});
+        e.addEventListener('click',()=>{if(!done)msg.textContent='Bir kere değil, İKİ kere tıkla! ⚡'})}
+      else e.addEventListener('dblclick',()=>{pop(e.offsetLeft,e.offsetTop,'😵');setScore(score-2);msg.textContent='Dikkat! 🕷️ örümceğe dokunma!'})};
+    for(let i=0;i<c.n[L];i++)mk('🎁',true);
+    for(let i=0;i<c.bad[L];i++)mk('🕷️',false);
+    if(c.bad[L])msg.textContent=texts.dbl+' 🕷️ örümceklere dokunma!';
+  }
+  raf=requestAnimationFrame(loop);
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true');mode=b.dataset.m;start()}));
+nextBtn.addEventListener('click',()=>{if(lvl[mode]<MAX-1)lvl[mode]++;else lvl[mode]=0;start()});
+document.getElementById('reset').addEventListener('click',()=>{setScore(0);lvl={click:0,drag:0,dbl:0};start()});
+start();
+</script>
+</body>
+</html>

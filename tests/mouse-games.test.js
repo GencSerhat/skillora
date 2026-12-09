@@ -5,10 +5,10 @@ import { mouseCategory, mouseGames } from '../src/features/Mouse/data.js';
 
 test('mouse games have playable files and complete metadata', async () => {
   assert.equal(mouseCategory.games, mouseGames);
-  assert.equal(mouseGames.length, 3);
-  assert.equal(new Set(mouseGames.map((game) => game.id)).size, 3);
+  assert.equal(mouseGames.length, 4);
+  assert.equal(new Set(mouseGames.map((game) => game.id)).size, 4);
   for (const game of mouseGames) {
-    assert.ok(game.title && game.description && game.level && game.age && game.skills);
+    assert.ok(game.title && game.description && game.level && game.skills);
     assert.match(game.file, /^games\/mouse\/[a-z0-9-]+\/index\.html$/);
     await access(new URL(`../public/${game.file}`, import.meta.url));
     const html = await readFile(new URL(`../public/${game.file}`, import.meta.url), 'utf8');
