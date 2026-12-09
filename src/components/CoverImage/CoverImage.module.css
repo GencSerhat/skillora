@@ -1,0 +1,3 @@
+.cover { position: relative; overflow: hidden; }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.error { display: grid; width: 100%; height: 100%; place-items: center; padding: 12px; color: var(--color-muted); font-size: 13px; }

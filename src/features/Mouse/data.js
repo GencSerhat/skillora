@@ -1,0 +1,44 @@
+export const mouseGames = [
+  {
+    id: 'robo-planet',
+    title: 'Robo Planet',
+    description: 'Enerji kristallerini topla, robotuna yardım et ve gezegeni kurtar!',
+    level: '10 Seviye',
+    age: '6–9 yaş',
+    skills: 'Sol tıklama, sağ tıklama, çift tıklama, sürükle-bırak',
+    file: 'games/mouse/robo-planet/index.html',
+    image: 'images/games/mouse/robo-planet.webp',
+  },
+  {
+    id: 'lumina-2',
+    title: 'Lumina II – Kayıp Işık Krallığı',
+    description: 'Büyülü dünyaları keşfet, ateş böceklerini takip et ve kayıp ışık krallığını kurtar!',
+    level: '5 Dünya · 50 Görev',
+    age: '6–10 yaş',
+    skills: 'Hassas mouse kontrolü, hedef takibi, sürükleme ve el-göz koordinasyonu',
+    file: 'games/mouse/lumina-2/index.html',
+    image: 'images/games/mouse/lumina-2.webp',
+  },
+  {
+    id: 'chroma-studio',
+    title: 'Chroma Studio',
+    description: 'Renkli kumlarla kendi sanat eserini oluştur ve hayal gücünü özgür bırak!',
+    level: 'Serbest Tasarım',
+    age: '6+ yaş',
+    skills: 'Basılı tutma, kontrollü mouse hareketleri ve yaratıcılık',
+    file: 'games/mouse/chroma-studio/index.html',
+    image: 'images/games/mouse/chroma-studio.webp',
+  },
+];
+
+export const mouseCategory = {
+  id: 'mouse',
+  path: '#/mouse',
+  title: 'Mouse Oyunları',
+  description: 'Tıklama, sürükleme ve el-göz koordinasyonu.',
+  detail: 'Tıkla, sürükle ve keşfet. Her oyunda el-göz koordinasyonunu geliştir.',
+  artwork: 'mouse',
+  image: 'images/categories/mouse.webp',
+  number: '01',
+  games: mouseGames,
+};

@@ -1,0 +1,45 @@
+:root {
+  font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  color: var(--color-text);
+  background: var(--color-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --color-bg: #0c1022;
+  --color-surface: #151a30;
+  --color-surface-raised: #1b2038;
+  --color-border: #2a304a;
+  --color-text: #f5f6ff;
+  --color-muted: #a4acc4;
+  --color-purple: #a795ff;
+  --color-teal: #70d9c9;
+  --color-orange: #ffb978;
+  --color-footer: #0a0e1e;
+  --color-subtle: #858da7;
+  --color-dim: #777f9b;
+  --color-border-strong: #3a415e;
+  --color-border-hover: #676582;
+  --color-purple-surface: #292b50;
+  --color-teal-surface: #1d3d47;
+  --color-orange-surface: #4a333c;
+  --color-orbit: rgba(255, 255, 255, .09);
+  --color-orbit-inner: rgba(255, 255, 255, .07);
+  --color-purple-hover: #c0b3ff;
+  --color-surface-hover: #2b3150;
+  --color-highlight-surface: #11172a;
+  --color-orange-tint: #3a2d37;
+  --color-purple-light: #c3bbf2;
+  --color-visual-text: #c8c9de;
+  --content-width: 1180px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; }
+button, input { font: inherit; }
+a { color: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--color-teal); outline-offset: 4px; }
+::selection { color: var(--color-bg); background: var(--color-teal); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

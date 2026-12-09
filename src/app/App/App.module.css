@@ -1,0 +1,4 @@
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+.main { flex: 1; width: 100%; }
+.notFound { max-width: var(--content-width); margin: 0 auto; padding: 100px 24px; }
+.notFound p { color: var(--color-muted); }
