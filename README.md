@@ -6,11 +6,11 @@
 
 ## ✨ Oyunlar
 
-| Kategori | Oyunlar | Hedef Yaş |
-|----------|---------|-----------|
-| 🖱️ Mouse | Robo Planet, Lumina II, Chroma Studio | 6–10 yaş |
-| ⌨️ Keyboard | Dino Rush, Cyber Maze | 7–12 yaş |
-| 💻 Kodlama | Robot Quest Academy, CodeShift | 7–13 yaş |
+| Kategori | Oyunlar |
+|----------|---------|
+| 🖱️ Mouse | Robo Planet, Lumina II – Kayıp Işık Krallığı, Chroma Studio |
+| ⌨️ Keyboard | Klavye Şehri, Kozmik Kurye, Lezzet Ekspresi |
+| 💻 Kodlama | Robot Quest Academy, CodeShift |
 
 ## 🚀 Hızlı Başlangıç
 
@@ -101,8 +101,9 @@ public/games/
 │   ├── lumina-2/index.html
 │   └── chroma-studio/index.html
 ├── keyboard/
-│   ├── dino-rush/index.html
-│   └── cyber-maze/index.html
+│   ├── klavye-sehri/index.html
+│   ├── kozmik-kurye/index.html
+│   └── lezzet-ekspresi/index.html
 └── coding/
     ├── robot-quest/index.html
     └── codeshift/index.html
