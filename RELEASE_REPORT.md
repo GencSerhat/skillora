@@ -4,19 +4,24 @@
 
 ### 1️⃣ Oyun Dosyaları ve Görselleri
 
-**Mouse Oyunları (3 oyun):**
+**Mouse Oyunları (4 oyun):**
 - ✅ Robo Planet (HTML + Görsel)
 - ✅ Lumina II – Kayıp Işık Krallığı (HTML + Görsel)
 - ✅ Chroma Studio (HTML + Görsel)
+- ✅ Peynir Avı (HTML + Görsel)
 
-**Keyboard Oyunları (3 oyun):**
+**Keyboard Oyunları (4 oyun):**
 - ✅ Klavye Şehri (HTML + Görsel)
 - ✅ Kozmik Kurye (HTML + Görsel)
 - ✅ Lezzet Ekspresi (HTML + Görsel)
+- ✅ Balon Patlat (HTML + Görsel)
 
-**Kodlama Oyunları (2 oyun):**
+**Kodlama Oyunları (5 oyun):**
 - ✅ Robot Quest Academy (HTML + Görsel)
 - ✅ CodeShift (HTML + Görsel)
+- ✅ Robot Yolculuğu (HTML + Görsel)
+- ✅ KodiLab – Algoritma Macerası (HTML + Görsel)
+- ✅ Pofuduk’un Yıldız Rotası (HTML + Görsel)
 
 **Kategori Görselleri:**
 - ✅ mouse.webp
@@ -26,7 +31,7 @@
 **Hero Görseli:**
 - ✅ skillora-world.webp
 
-**Toplam:** 8 oyun, 11 kapak görsel, 4 kategori görseli
+**Güncel envanter:** 13 oyun, 13 oyun kapak görseli, 3 kategori görseli ve 1 hero görseli.
 
 ### 2️⃣ GitHub Pages Uyumluluğu
 
@@ -146,7 +151,7 @@ Staged Dosyalar:
 ✅ AGENTS.md
 ✅ README.md (Güncellenmiş)
 ✅ vite.config.js (base: '/skillora/')
-✅ Tüm oyun dosyaları (8 oyun)
+✅ Tüm oyun dosyaları (o zamanki 8 oyun)
 ✅ Tüm görseller (13 görsel)
 ✅ Tüm React components
 ✅ Tüm test dosyaları
@@ -210,9 +215,9 @@ GitHub'a push yapıldıktan sonra:
 
 ```
 Oyun Testleri:
-  ☐ Mouse Oyunları: Robo Planet, Lumina II, Chroma Studio
-  ☐ Keyboard Oyunları: Klavye Şehri, Kozmik Kurye, Lezzet Ekspresi
-  ☐ Kodlama Oyunları: Robot Quest Academy, CodeShift
+  ☐ Mouse Oyunları: Robo Planet, Lumina II, Chroma Studio, Peynir Avı
+  ☐ Keyboard Oyunları: Klavye Şehri, Kozmik Kurye, Lezzet Ekspresi, Balon Patlat
+  ☐ Kodlama Oyunları: Robot Quest Academy, CodeShift, Robot Yolculuğu, KodiLab, Pofuduk’un Yıldız Rotası
   
 Navigasyon:
   ☐ Anasayfa yükleniyor

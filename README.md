@@ -10,7 +10,7 @@
 |----------|---------|
 | 🖱️ Mouse | Robo Planet, Lumina II – Kayıp Işık Krallığı, Chroma Studio, Peynir Avı |
 | ⌨️ Keyboard | Klavye Şehri, Kozmik Kurye, Lezzet Ekspresi, Balon Patlat |
-| 💻 Kodlama | Robot Quest Academy, CodeShift, Robot Yolculuğu |
+| 💻 Kodlama | Robot Quest Academy, CodeShift, Robot Yolculuğu, KodiLab – Algoritma Macerası, Pofuduk’un Yıldız Rotası |
 
 ## 🚀 Hızlı Başlangıç
 
@@ -109,14 +109,16 @@ public/games/
 └── coding/
     ├── robot-quest/index.html
     ├── codeshift/index.html
-    └── robot-journey/index.html
+    ├── robot-journey/index.html
+    ├── kodilab/index.html
+    └── tuylu-yolcu/index.html
 ```
 
 ## 📦 Teknoloji Stack
 
 - **Frontend Framework**: React 19
 - **Build Tool**: Vite 7
-- **Router**: React Router (Hash-based)
+- **Routing**: Hash-based istemci tarafı yönlendirme
 - **Styling**: CSS Modules + Global CSS
 - **Testing**: Node.js built-in test runner
 - **Hosting**: GitHub Pages
@@ -132,7 +134,7 @@ Testler şunları doğrular:
 - ✅ Marka metadata HTML'de doğru üretiliyor
 - ✅ Kategori kaydı benzersiz ID'ler ve çalışan rotalar
 - ✅ Oyun dosyaları ve kapak görselleri mevcut
-- ✅ Tüm görseller local WebP dosyaları
+- ✅ Tüm görseller yerel WebP veya PNG dosyaları
 - ✅ Navigasyon linkleri çalışıyor
 - ✅ Oynatıcı rotaları doğru çalışıyor
 

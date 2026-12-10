@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Pofuduk’un Yıldız Rotası – Kodlama Oyunu</title>
+<meta name="claude:search" content="Kodable tarzı bir kodlama oyunu. Ok komutlarını sıraya dizip tüylü yeşil topu labirentte yıldızlara ve hedefe ulaştırırsın. Renkli, çocuk dostu, 3 seviyeli bulmaca oyunu.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#e8f6ff;--fg:#14344d;--bar:#f4c542;--bar2:#c99a1c;--panel:#3a9bb0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10222e;--fg:#e6f3fb}}
+:root[data-theme="dark"]{--bg:#10222e;--fg:#e6f3fb}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 15% 10%,rgba(255,255,255,.55) 0 60px,transparent 62px),radial-gradient(circle at 85% 18%,rgba(255,255,255,.45) 0 80px,transparent 82px),var(--bg);color:var(--fg);font-family:"Trebuchet MS",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px;min-height:100vh}
+h1{font-size:34px;margin:4px 0;text-shadow:0 3px 0 rgba(0,0,0,.15)}
+.top{display:flex;gap:14px;align-items:center;margin-bottom:8px}
+.stars span{font-size:38px;transition:.3s;filter:grayscale(1);opacity:.4}.stars span.on{filter:none;opacity:1}
+#board{position:relative;background:radial-gradient(circle,#5fd058 0 2px,transparent 3px) 0 0/22px 22px,#4db848;border-radius:22px;border:6px solid #2e8b34;padding:6px;max-width:100%;box-shadow:0 10px 0 #23702a,0 18px 30px rgba(0,0,0,.3)}
+.row{display:flex}
+.c{width:var(--s);height:var(--s);margin:0}
+.p{background:linear-gradient(145deg,#c4f1ff,#7fd8ff);border:2px solid #5cbde8;border-radius:10px;box-shadow:inset 0 0 10px rgba(255,255,255,.7)}
+.w{background:transparent}
+.g{background:#b388ff;border-color:#8a5ee0}
+.t{display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)*.6)}
+#ball{position:absolute;width:var(--s);height:var(--s);transition:left .3s,top .3s;display:flex;align-items:center;justify-content:center;z-index:3}
+#ball i{width:80%;height:80%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a6c34a,#5f7f25);box-shadow:0 0 0 3px #7d9c36,0 0 8px 4px #86a53a;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:calc(var(--s)*.4)}
+#ball.bump{animation:b .4s}
+#ball i{animation:bo 1s ease-in-out infinite}
+@keyframes bo{50%{transform:translateY(-8%) scale(1.05)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@keyframes b{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#bar{margin-top:16px;background:var(--bar);border:4px solid var(--bar2);border-radius:16px;padding:10px;display:flex;gap:8px;flex-wrap:wrap;min-height:84px;max-height:clamp(90px,calc(100vh - 624px),230px);overflow-y:auto;width:100%;max-width:860px;justify-content:center;box-shadow:0 5px 0 var(--bar2)}
+.slot{width:62px;height:62px;border-radius:12px;background:#fff8d6;border:2px dashed var(--bar2);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer;color:#14344d}
+.slot.f{border-style:solid;background:#fff}
+.slot.cur{outline:4px solid #2fb344}
+#pal{margin-top:14px;background:var(--panel);border-radius:18px;padding:12px;gap:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:bold}
+.arr{width:76px;height:76px;font-size:40px;background:#d9f3ff;color:#14344d;box-shadow:0 5px 0 #7fb6cc;transition:transform .1s}.arr:active{transform:translateY(4px);box-shadow:0 1px 0 #7fb6cc}
+#go{background:#2fb344;color:#fff;font-size:24px;padding:14px 28px;box-shadow:0 5px 0 #1e7d2f}
+#rs{background:#fff;color:#14344d;font-size:20px;box-shadow:0 5px 0 #aab}
+#msg{min-height:30px;margin:14px 0 4px;font-size:19px;font-weight:bold;text-align:center}
+.ctl{display:flex;gap:8px}
+</style>
+</head>
+<body>
+<h1>🌴 Pofuduk’un Yıldız Rotası 🌴</h1>
+<div class="top"><div id="lv" style="font-size:22px;font-weight:bold">Seviye 1</div><button id="snd" class="arr" style="width:48px;height:48px;font-size:24px">🔊</button><div class="stars" id="st"><span>⭐</span><span>⭐</span><span>⭐</span></div></div>
+<div id="board"><div id="ball"><i>😃</i></div></div>
+<div id="msg"></div>
+<div id="bar"></div>
+<div id="pal">
+<button class="arr" data-d="L">⬅️</button><button class="arr" data-d="U">⬆️</button><button class="arr" data-d="D">⬇️</button><button class="arr" data-d="R">➡️</button>
+</div>
+<div class="ctl" style="margin-top:10px"><button id="go">▶ Çalıştır</button><button id="rs">↺ Sıfırla</button></div>
+<script>
+function gen(i){
+ let seed=i*7919+13;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const C=Math.min(7+2*Math.floor(i/6),11),R=Math.min(5+2*Math.floor(i/8),9),T=Math.min(5+Math.round(i*.9),30);
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1]];let best=null;
+ for(let a=0;a<300;a++){
+  const path=[[1+Math.floor(rnd()*(C-2)),1+Math.floor(rnd()*(R-2))]];
+  const has=(x,y)=>path.some(p=>p[0]==x&&p[1]==y);let last=-1,tries=0;
+  while(path.length-1<T&&tries++<60){
+   const d=Math.floor(rnd()*4);if(last>=0&&(d>>1)==(last>>1))continue;
+   const len=1+Math.floor(rnd()*3);let[x,y]=path[path.length-1],k=0;
+   for(;k<len&&path.length-1<T;k++){const nx=x+dirs[d][0],ny=y+dirs[d][1];
+    if(nx<0||ny<0||nx>=C||ny>=R||has(nx,ny))break;
+    if(dirs.filter(q=>has(nx+q[0],ny+q[1])).length>1)break;
+    path.push([nx,ny]);x=nx;y=ny}
+   if(k>0)last=d;
+  }
+  if(!best||path.length>best.length)best=path;
+  if(path.length-1>=T)break;
+ }
+ const m=Array.from({length:R},()=>Array(C).fill("#"));
+ best.forEach(p=>m[p[1]][p[0]]=".");
+ const n=best.length,ns=Math.min(1+Math.floor(i/4),5);
+ for(let s=1;s<=ns;s++){const p=best[Math.floor(s*(n-1)/(ns+1))];m[p[1]][p[0]]="*"}
+ m[best[0][1]][best[0][0]]="S";m[best[n-1][1]][best[n-1][0]]="G";
+ return{m:m.map(r=>r.join("")),par:n-1,max:n+2};
+}
+const L=Array.from({length:30},(_,i)=>gen(i));
+const V={L:[-1,0,"⬅️"],R:[1,0,"➡️"],U:[0,-1,"⬆️"],D:[0,1,"⬇️"]};
+let lv=0,prog=[],run=false,g,pos,got,rid=0;
+const $=id=>document.getElementById(id);
+let AC,mute=false;
+function tone(f,d=.15,t="sine",v=.15,dl=0){if(mute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),gn=AC.createGain(),s=AC.currentTime+dl;o.type=t;o.frequency.setValueAtTime(f,s);gn.gain.setValueAtTime(v,s);gn.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(gn);gn.connect(AC.destination);o.start(s);o.stop(s+d)}catch(e){}}
+const sfx={add:()=>tone(660,.08,"square",.07),del:()=>tone(330,.1,"square",.07),step:()=>tone(440+Math.random()*80,.1,"triangle"),star:()=>{tone(880,.12);tone(1320,.25,"sine",.15,.1)},bump:()=>tone(110,.35,"sawtooth",.2),lose:()=>[300,220].forEach((f,i)=>tone(f,.25,"sawtooth",.12,i*.2)),win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.28,"triangle",.18,i*.13))};
+function confetti(){for(let i=0;i<40;i++){const e=document.createElement("span");e.textContent=["🎉","⭐","✨","🎊"][i%4];e.style.cssText="position:fixed;top:-30px;left:"+Math.random()*100+"vw;font-size:"+(20+Math.random()*24)+"px;z-index:9;pointer-events:none;animation:fall "+(1.5+Math.random()*1.5)+"s linear forwards";document.body.appendChild(e);setTimeout(()=>e.remove(),3200)}}
+function size(){
+ const {m,max}=L[lv],slotsPerRow=Math.max(1,Math.floor((Math.min(innerWidth-24,860)-12)/70));
+ const barRows=Math.ceil(max/slotsPerRow),extraBarHeight=Math.min((barRows-1)*70,Math.max(0,Math.min(140,innerHeight-714)));
+ return Math.floor(Math.max(24,Math.min((innerWidth-40)/m[0].length,(innerHeight*.5)/m.length,(innerHeight-494-extraBarHeight)/m.length)))
+}
+function load(){
+ const d=L[lv];g=d.m.map(r=>r.split(""));prog=[];got=0;run=false;
+ const s=Math.min(size(),110);document.documentElement.style.setProperty("--s",s+"px");
+ const b=$("board");[...b.querySelectorAll(".row")].forEach(e=>e.remove());
+ g.forEach((r,y)=>{const rw=document.createElement("div");rw.className="row";
+  r.forEach((ch,x)=>{const c=document.createElement("div");c.className="c "+(ch=="#"?"w":"p")+(ch=="G"?" g":"")+" t";c.id="c"+x+"_"+y;
+   if(ch=="*")c.textContent="⭐";if(ch=="G")c.textContent="🏁";rw.appendChild(c)});b.appendChild(rw)});
+ g.forEach((r,y)=>r.forEach((ch,x)=>{if(ch=="S"){pos=[x,y];g[y][x]="."}}));
+ place();$("lv").textContent="Bölüm "+(Math.floor(lv/10)+1)+" · Seviye "+(lv%10+1)+" / 10";
+ document.querySelectorAll("#st span").forEach(e=>e.classList.remove("on"));
+ $("msg").textContent="Okları sıraya diz, sonra Çalıştır’a bas!";draw();
+}
+function place(){const b=$("board"),s=parseInt(getComputedStyle(document.documentElement).getPropertyValue("--s"));
+ const e=$("ball");e.style.left=(6+pos[0]*s)+"px";e.style.top=(6+pos[1]*s)+"px"}
+function draw(cur=-1){
+ const bar=$("bar");bar.innerHTML="";
+ for(let i=0;i<L[lv].max;i++){const s=document.createElement("div");s.className="slot"+(prog[i]?" f":"")+(i==cur?" cur":"");
+  s.textContent=prog[i]?V[prog[i]][2]:"";s.onclick=()=>{if(!run&&prog[i]){prog.splice(i,1);sfx.del();draw()}};bar.appendChild(s)}
+}
+document.querySelectorAll(".arr").forEach(b=>b.onclick=()=>{if(!run&&prog.length<L[lv].max){prog.push(b.dataset.d);sfx.add();draw()}});
+const sleep=t=>new Promise(r=>setTimeout(r,t));
+async function reset(){load()}
+$("rs").onclick=()=>{rid++;sfx.del();load()};
+$("go").onclick=async()=>{
+ if(run||!prog.length)return;
+ const p=prog.slice();load();prog=p;run=true;const my=++rid;draw(0);
+ const total=g.flat().filter(c=>c=="*").length;let ok=false,fail=false;
+ for(let i=0;i<p.length;i++){
+  draw(i);const[dx,dy]=V[p[i]];const nx=pos[0]+dx,ny=pos[1]+dy;
+  if(!g[ny]||!g[ny][nx]||g[ny][nx]=="#"){const b=$("ball");b.classList.add("bump");sfx.bump();await sleep(450);if(my!=rid)return;b.classList.remove("bump");fail=true;break}
+  pos=[nx,ny];place();sfx.step();await sleep(380);if(my!=rid)return;
+  if(g[ny][nx]=="*"){g[ny][nx]=".";got++;sfx.star();$("c"+nx+"_"+ny).textContent=""}
+  if(g[ny][nx]=="G"){ok=true;break}
+  if(i==p.length-1)break;
+ }
+ const at=g[pos[1]][pos[0]]=="G";run=false;draw();
+ if(at){
+  sfx.win();confetti();let s=1;if(got==total)s++;if(p.length<=L[lv].par)s++;
+  document.querySelectorAll("#st span").forEach((e,i)=>e.classList.toggle("on",i<s));
+  const last=lv==L.length-1;
+  $("msg").textContent=(s==3?"Mükemmel! ":"Harika! ")+"Hedefe ulaştın. "+(s<3?"Tüm yıldızları az komutla toplarsan 3 yıldız olur. ":"")+(last?"Oyunu bitirdin! 🎉":"");
+  if(!last){setTimeout(()=>{if(rid==my){lv++;load()}},2500);const n=document.createElement("button");n.textContent="Hemen geç ▶";n.style.marginLeft="8px";n.onclick=()=>{rid++;lv++;load()};$("msg").appendChild(n)}
+  else{const n=document.createElement("button");n.textContent="Baştan oyna";n.style.marginLeft="8px";n.onclick=()=>{lv=0;load()};$("msg").appendChild(n)}
+ }else{if(!fail)sfx.lose();$("msg").textContent=fail?"Duvara çarptın! Sıfırla ve yeniden dene.":"Hedefe ulaşamadın. Daha fazla komut ekle!"}
+};
+$("snd").onclick=()=>{mute=!mute;$("snd").textContent=mute?"🔇":"🔊";if(!mute)sfx.add()};
+addEventListener("resize",()=>{if(!run){const p=prog;load();prog=p;draw()}});
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,2205 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KodiLab: Algoritma Macerası</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        @media (min-width: 1024px) {
+            #game-grid-container {
+                max-width: min(390px, max(240px, calc(100vh - 384px)));
+            }
+        }
+
+        /* =========================================================
+           1. YAPBOZ BLOKLARI VE RENK KODLAMASI
+           ========================================================= */
+        .code-block {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 176px;
+            height: 50px;
+            border-radius: 12px;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 15px;
+            padding: 0 14px;
+            cursor: grab;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+            margin-bottom: 4px;
+            z-index: 2;
+        }
+        .code-block:hover {
+            filter: brightness(1.06);
+        }
+        .code-block:active {
+            cursor: grabbing;
+            transform: scale(1.03);
+            z-index: 50;
+        }
+
+        /* Yönlere Özgü Net Renk Paleti */
+        .blk-U {
+            background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+            border: 2px solid #93c5fd;
+            box-shadow: 0 4px 0 #1d4ed8;
+        }
+        .blk-D {
+            background: linear-gradient(180deg, #14b8a6 0%, #0d9488 100%);
+            border: 2px solid #5eead4;
+            box-shadow: 0 4px 0 #0f766e;
+        }
+        .blk-R {
+            background: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
+            border: 2px solid #a5b4fc;
+            box-shadow: 0 4px 0 #3730a3;
+        }
+        .blk-L {
+            background: linear-gradient(180deg, #8b5cf6 0%, #7c3aed 100%);
+            border: 2px solid #c4b5fd;
+            box-shadow: 0 4px 0 #5b21b6;
+        }
+
+        /* Yapboz Üst Girinti ve Alt Çıkıntı */
+        .code-block::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: 22px;
+            width: 22px;
+            height: 5px;
+            background-color: #f8fafc;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.7);
+            border-left: 2px solid rgba(255, 255, 255, 0.7);
+            border-right: 2px solid rgba(255, 255, 255, 0.7);
+            border-bottom-left-radius: 5px;
+            border-bottom-right-radius: 5px;
+        }
+        .code-block::after {
+            content: '';
+            position: absolute;
+            bottom: -7px;
+            left: 24px;
+            width: 18px;
+            height: 5px;
+            background-color: inherit;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.75);
+            border-left: 2px solid rgba(255, 255, 255, 0.75);
+            border-right: 2px solid rgba(255, 255, 255, 0.75);
+            border-bottom-left-radius: 5px;
+            border-bottom-right-radius: 5px;
+            z-index: 3;
+        }
+
+        .toolbox-item {
+            margin-bottom: 14px !important;
+        }
+
+        /* Başlangıç Şapka Bloğu: Görev Başladığında */
+        .when-run-block {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 18px;
+            height: 48px;
+            background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+            border: 2px solid #fde68a;
+            border-radius: 18px 18px 10px 10px;
+            color: #ffffff;
+            font-weight: 900;
+            font-size: 15px;
+            box-shadow: 0 4px 0 #b45309;
+            margin-bottom: 4px;
+            z-index: 5;
+        }
+        .when-run-block::after {
+            content: '';
+            position: absolute;
+            bottom: -7px;
+            left: 24px;
+            width: 18px;
+            height: 5px;
+            background-color: #d97706;
+            border-bottom: 2px solid #fde68a;
+            border-left: 2px solid #fde68a;
+            border-right: 2px solid #fde68a;
+            border-bottom-left-radius: 5px;
+            border-bottom-right-radius: 5px;
+            z-index: 6;
+        }
+
+        /* C-Şekilli Pembe/Magenta Tekrarla (Döngü) Bloğu */
+        .repeat-wrapper {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 4px;
+            z-index: 2;
+        }
+        .repeat-header {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 214px;
+            height: 48px;
+            background: linear-gradient(180deg, #ec4899 0%, #db2777 100%);
+            border: 2px solid #fbcfe8;
+            border-radius: 12px 12px 12px 0;
+            color: #ffffff;
+            font-weight: 900;
+            font-size: 14px;
+            padding: 0 12px;
+            cursor: grab;
+            box-shadow: 0 3px 0 #9d174d;
+        }
+        .repeat-header::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: 22px;
+            width: 22px;
+            height: 5px;
+            background-color: #f8fafc;
+            border-bottom: 2px solid #fbcfe8;
+            border-left: 2px solid #fbcfe8;
+            border-right: 2px solid #fbcfe8;
+            border-bottom-left-radius: 5px;
+            border-bottom-right-radius: 5px;
+        }
+        .repeat-body {
+            display: flex;
+            flex-direction: column;
+            min-height: 62px;
+            border-left: 18px solid #db2777;
+            box-shadow: inset 2px 0 0 #fbcfe8;
+            padding: 6px 6px 6px 8px;
+            background-color: rgba(219, 39, 119, 0.08);
+            border-radius: 0 10px 10px 0;
+            transition: background-color 0.15s ease;
+        }
+        .repeat-body.drag-over {
+            background-color: rgba(219, 39, 119, 0.22);
+            outline: 2px dashed #db2777;
+        }
+        .repeat-footer {
+            position: relative;
+            width: 176px;
+            height: 22px;
+            background: linear-gradient(180deg, #db2777 0%, #be185d 100%);
+            border: 2px solid #fbcfe8;
+            border-top: none;
+            border-radius: 0 10px 10px 10px;
+            box-shadow: 0 4px 0 #9d174d;
+        }
+        .repeat-footer::after {
+            content: '';
+            position: absolute;
+            bottom: -7px;
+            left: 24px;
+            width: 18px;
+            height: 5px;
+            background-color: #be185d;
+            border-bottom: 2px solid #fbcfe8;
+            border-left: 2px solid #fbcfe8;
+            border-right: 2px solid #fbcfe8;
+            border-bottom-left-radius: 5px;
+            border-bottom-right-radius: 5px;
+            z-index: 3;
+        }
+
+        /* Çalışan Blok Vurgusu */
+        .active-executing {
+            outline: 4px solid #f59e0b !important;
+            box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.5), 0 10px 20px rgba(245, 158, 11, 0.45) !important;
+            transform: scale(1.05);
+            z-index: 30 !important;
+        }
+
+        /* =========================================================
+           2. 3D BUTONLAR VE HARİTA ANİMASYONLARI
+           ========================================================= */
+        .btn-3d-green {
+            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+            border: 2px solid #86efac;
+            box-shadow: 0 4px 0 #15803d;
+            color: #ffffff;
+            font-weight: 900;
+            transition: all 0.1s ease;
+        }
+        .btn-3d-green:hover:not(:disabled) {
+            filter: brightness(1.05);
+            transform: translateY(-1px);
+        }
+        .btn-3d-green:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #15803d;
+        }
+
+        .btn-3d-amber {
+            background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+            border: 2px solid #fde68a;
+            box-shadow: 0 4px 0 #b45309;
+            color: #ffffff;
+            font-weight: 900;
+            transition: all 0.1s ease;
+        }
+        .btn-3d-amber:hover:not(:disabled) {
+            filter: brightness(1.05);
+            transform: translateY(-1px);
+        }
+        .btn-3d-amber:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #b45309;
+        }
+        .btn-3d-amber:disabled, .btn-3d-green:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-3d-slate {
+            background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+            border: 2px solid #cbd5e1;
+            box-shadow: 0 4px 0 #334155;
+            color: #ffffff;
+            font-weight: 900;
+            transition: all 0.1s ease;
+        }
+        .btn-3d-slate:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #334155;
+        }
+
+        /* Kodi Bekleme ve Hareket Animasyonları */
+        @keyframes kodiIdle {
+            0%, 100% { transform: translateY(0px) scale(1, 1); }
+            50% { transform: translateY(-3px) scale(1.02, 0.98); }
+        }
+        .kodi-idle {
+            animation: kodiIdle 1.8s infinite ease-in-out;
+        }
+
+        @keyframes kodiHop {
+            0% { transform: translateY(0) scale(1, 1); }
+            45% { transform: translateY(-10px) scale(0.95, 1.07); }
+            100% { transform: translateY(0) scale(1, 1); }
+        }
+        .kodi-hop {
+            animation: kodiHop 0.32s ease-out;
+        }
+
+        @keyframes kodiVictory {
+            0% { transform: scale(1) rotate(0deg); }
+            40% { transform: scale(1.22) rotate(180deg); }
+            75% { transform: scale(1.15) rotate(360deg); }
+            100% { transform: scale(1.1) rotate(360deg); }
+        }
+        .kodi-victory {
+            animation: kodiVictory 0.75s ease-out forwards;
+        }
+
+        @keyframes kodiShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px) rotate(-8deg); }
+            40% { transform: translateX(6px) rotate(8deg); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+        .kodi-shake {
+            animation: kodiShake 0.42s ease-in-out;
+        }
+
+        /* Ödül (Altın Elmas) Parıltı & Süzülme */
+        @keyframes rewardFloat {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-4px) scale(1.06); }
+        }
+        .reward-float {
+            animation: rewardFloat 1.8s infinite ease-in-out;
+        }
+
+        @keyframes haloPulse {
+            0%, 100% { transform: scale(0.86); opacity: 0.7; }
+            50% { transform: scale(1.08); opacity: 1; }
+        }
+        .halo-pulse {
+            animation: haloPulse 1.8s infinite ease-in-out;
+        }
+
+        /* Tehlike (Kırmızı Tuzak) Nabız Efekti */
+        @keyframes hazardPulse {
+            0%, 100% { transform: scale(0.94); }
+            50% { transform: scale(1.04); }
+        }
+        .hazard-pulse {
+            animation: hazardPulse 1.4s infinite ease-in-out;
+        }
+
+        /* Toz Bulutu Efekti */
+        @keyframes dustFade {
+            0% { transform: scale(0.4); opacity: 0.9; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+        .dust-puff {
+            animation: dustFade 0.4s ease-out forwards;
+        }
+
+        /* Konfeti Parçacıkları */
+        @keyframes confettiFall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(220px) rotate(540deg); opacity: 0; }
+        }
+        .confetti-piece {
+            position: absolute;
+            width: 9px;
+            height: 9px;
+            border-radius: 2px;
+            animation: confettiFall 1.3s ease-out forwards;
+        }
+
+        /* Harita Rehberi (Lejant) Üzerine Gelince Haritadaki İlgili Kareleri Vurgula */
+        .highlight-path .cell-path {
+            outline: 3px solid #0284c7 !important;
+            outline-offset: -3px;
+            background-color: #e0f2fe !important;
+        }
+        .highlight-wall .cell-wall {
+            outline: 3px solid #38bdf8 !important;
+            outline-offset: -3px;
+            filter: brightness(1.35);
+        }
+        .highlight-hazard .cell-hazard {
+            outline: 4px solid #dc2626 !important;
+            outline-offset: -3px;
+            transform: scale(1.04);
+            z-index: 15;
+        }
+        .highlight-reward .cell-reward {
+            outline: 4px solid #f59e0b !important;
+            outline-offset: -3px;
+            background-color: #fef3c7 !important;
+            z-index: 15;
+        }
+
+        /* Çalışma Alanı Ferah Noktalı Izgara */
+        .workspace-grid {
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1.35px, transparent 1.35px);
+            background-size: 20px 20px;
+        }
+
+        /* Sol Panel Sürükle-Sil Aktif Vurgusu */
+        .toolbox-delete-active {
+            background-color: #fee2e2 !important;
+            outline: 3px dashed #ef4444;
+            outline-offset: -4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ÜST KONTROL ÇUBUĞU -->
+    <header class="bg-slate-900 text-white px-4 py-2.5 shadow-md flex flex-wrap items-center justify-between gap-2 z-20 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-tr from-blue-600 to-cyan-500 text-white font-black text-lg px-3.5 py-1 rounded-xl shadow flex items-center gap-1.5 border border-cyan-300/40">
+                <span>🤖</span>
+                <span>Kodi<span class="text-amber-300">Lab</span></span>
+            </div>
+            <div>
+                <h1 class="font-black text-base sm:text-lg leading-tight text-white" id="level-title">Bölüm 1: İlk Adım</h1>
+                <p class="text-xs text-cyan-300 hidden sm:block font-bold" id="level-subtitle">Temel Hareket • Başlangıç</p>
+            </div>
+        </div>
+
+        <!-- 50 Bölüm Hızlı Gezinti & Bölüm Haritası -->
+        <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-full">
+            <button onclick="prevLevel()" id="btn-prev-lvl" title="Önceki Bölüm" class="w-7 h-7 rounded-full bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white font-black text-xs flex items-center justify-center cursor-pointer transition">◀</button>
+            
+            <div id="level-selector" class="flex items-center gap-1">
+                <!-- JS ile yakın 5 bölüm -->
+            </div>
+
+            <button onclick="openLevelMapModal()" title="Tüm 50 Bölümü Gör" class="px-3 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow transition cursor-pointer">
+                <span>🗺️</span>
+                <span>Bölümler (<span id="level-progress-badge">1/50</span>)</span>
+            </button>
+
+            <button onclick="nextLevelNav()" id="btn-next-lvl" title="Sonraki Bölüm" class="w-7 h-7 rounded-full bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white font-black text-xs flex items-center justify-center cursor-pointer transition">▶</button>
+        </div>
+
+        <!-- Canlı Blok Sayacı (Fazla Blok Uyarı Rozetli) & Ses -->
+        <div class="flex items-center gap-2.5">
+            <div id="block-counter-box" class="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition-colors">
+                <span class="text-slate-300">Blok:</span>
+                <span id="block-counter" class="text-cyan-400 text-base font-black">0</span>
+                <span class="text-slate-500">/</span>
+                <span id="optimal-counter" class="text-emerald-400 font-black">1</span>
+                <span id="excess-badge" class="hidden ml-1 bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-md uppercase tracking-wide animate-pulse">Fazla!</span>
+            </div>
+
+            <button id="sound-toggle" onclick="toggleSound()" title="Sesi Aç/Kapat" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 p-2 rounded-xl transition cursor-pointer">
+                <svg id="sound-icon-on" class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+                </svg>
+                <svg id="sound-icon-off" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- ANA 3 SÜTUNLU OYUN ALANI -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-hidden">
+        
+        <!-- 1. SOL PANEL: Yüksek Kontrastlı 8x8 Harita + Butonlar + Canlı Harita Rehberi + Görev Kartı -->
+        <section class="lg:col-span-5 xl:col-span-4 bg-slate-200/80 p-3 sm:p-4 flex flex-col items-center justify-between border-b lg:border-b-0 lg:border-r border-slate-300">
+            
+            <!-- 8x8 Oyun Tahtası -->
+            <div id="game-grid-container" class="w-full max-w-[390px] aspect-square bg-slate-900 p-2 rounded-2xl shadow-lg border-4 border-slate-800 relative">
+                <div id="game-grid" class="w-full h-full grid grid-cols-8 grid-rows-8 gap-0 relative overflow-hidden rounded-xl bg-white">
+                    <!-- 64 Kare JS ile çizilecek -->
+                </div>
+
+                <!-- Hareket Toz Bulutu Katmanı -->
+                <div id="dust-layer" class="hidden absolute w-[12.5%] h-[12.5%] flex items-center justify-center pointer-events-none z-10">
+                    <div class="w-7 h-7 rounded-full bg-slate-300/90 dust-puff"></div>
+                </div>
+
+                <!-- Keşif Robotu KODİ -->
+                <div id="player-entity" class="absolute top-0 left-0 w-[12.5%] h-[12.5%] flex items-center justify-center transition-all duration-300 ease-in-out z-20 pointer-events-none">
+                    <div id="kodi-sprite" class="w-[88%] h-[88%] kodi-idle flex items-center justify-center relative">
+                        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-[0_3px_4px_rgba(15,23,42,0.45)]">
+                            <!-- Tekerlek / Alt Palet -->
+                            <rect x="26" y="76" width="48" height="14" rx="7" fill="#1e293b" stroke="#0f172a" stroke-width="2.5"/>
+                            <circle cx="36" cy="83" r="3" fill="#94a3b8"/>
+                            <circle cx="50" cy="83" r="3" fill="#94a3b8"/>
+                            <circle cx="64" cy="83" r="3" fill="#94a3b8"/>
+                            <!-- Anten -->
+                            <line x1="50" y1="22" x2="50" y2="10" stroke="#2563eb" stroke-width="4.5" stroke-linecap="round"/>
+                            <circle cx="50" cy="8" r="5.5" fill="#facc15" stroke="#b45309" stroke-width="2"/>
+                            <!-- Kulak Sensörleri -->
+                            <rect x="13" y="40" width="9" height="20" rx="4.5" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
+                            <rect x="78" y="40" width="9" height="20" rx="4.5" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
+                            <!-- Beyaz-Mavi Robot Gövdesi -->
+                            <rect x="21" y="22" width="58" height="54" rx="18" fill="#ffffff" stroke="#2563eb" stroke-width="3.5"/>
+                            <!-- Mavi Göğüs Bandı -->
+                            <path d="M24 62 H76 V66 C76 71 72 74 67 74 H33 C28 74 24 71 24 66 Z" fill="#3b82f6"/>
+                            <!-- Koyu Vizör Ekranı -->
+                            <rect x="28" y="31" width="44" height="27" rx="10" fill="#0f172a"/>
+                            <!-- Yöne Göre Hareket Eden Parlak Camgöbeği Gözler -->
+                            <g id="kodi-eyes" transform="translate(0, 0)">
+                                <circle cx="40" cy="44" r="5" fill="#22d3ee"/>
+                                <circle cx="60" cy="44" r="5" fill="#22d3ee"/>
+                                <circle cx="41.5" cy="42.5" r="1.8" fill="#ffffff"/>
+                                <circle cx="61.5" cy="42.5" r="1.8" fill="#ffffff"/>
+                            </g>
+                            <!-- Sevimli Gülümseme -->
+                            <path d="M44 51 Q50 55 56 51" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>
+                        <!-- Çarpışma Yıldızları (Başlangıçta Gizli) -->
+                        <div id="dizzy-stars" class="hidden absolute -top-2 inset-x-0 flex justify-center gap-1 text-sm animate-bounce">
+                            <span>💫</span><span>⭐</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Çalıştır / Sıfırla / Adım Butonları -->
+            <div class="w-full max-w-[390px] flex items-center justify-between gap-2.5 my-2.5">
+                <button id="btn-run" onclick="runProgram()" class="btn-3d-green flex-1 py-2.5 px-4 rounded-xl text-base flex items-center justify-center gap-2 cursor-pointer">
+                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+                    <span>Çalıştır</span>
+                </button>
+
+                <button id="btn-reset" onclick="resetLevelState()" class="btn-3d-slate hidden flex-1 py-2.5 px-4 rounded-xl text-base flex items-center justify-center gap-2 cursor-pointer">
+                    <svg class="w-5 h-5 fill-none stroke-current" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <span>Sıfırla</span>
+                </button>
+
+                <button id="btn-step" onclick="stepProgram()" class="btn-3d-amber py-2.5 px-4 rounded-xl text-base flex items-center justify-center gap-1.5 cursor-pointer">
+                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><polygon points="4,4 14,12 4,20"/><rect x="16" y="4" width="3.5" height="16" rx="1"/></svg>
+                    <span>Adım</span>
+                </button>
+            </div>
+
+            <!-- CANLI HARİTA REHBERİ (LEJANT) - Üzerine Gelince Haritada Vurgular -->
+            <div class="w-full max-w-[390px] bg-white rounded-xl p-2 border-2 border-slate-300 shadow-xs mb-2.5">
+                <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 text-center mb-1.5">
+                    Harita Rehberi (Görmek için üzerine gel)
+                </div>
+                <div class="grid grid-cols-4 gap-1.5 text-xs font-extrabold">
+                    <!-- Yol -->
+                    <div onmouseenter="setGridHighlight('highlight-path')" onmouseleave="setGridHighlight('')"
+                         class="flex flex-col items-center gap-1 p-1.5 rounded-lg bg-slate-50 hover:bg-sky-50 border border-slate-200 cursor-pointer transition">
+                        <span class="w-5 h-5 rounded bg-white border-2 border-slate-300 shadow-2xs"></span>
+                        <span class="text-slate-700">Yol</span>
+                    </div>
+                    <!-- Duvar -->
+                    <div onmouseenter="setGridHighlight('highlight-wall')" onmouseleave="setGridHighlight('')"
+                         class="flex flex-col items-center gap-1 p-1.5 rounded-lg bg-slate-50 hover:bg-slate-200 border border-slate-200 cursor-pointer transition">
+                        <span class="w-5 h-5 rounded bg-slate-800 border-2 border-slate-950 shadow-2xs"></span>
+                        <span class="text-slate-800">Duvar</span>
+                    </div>
+                    <!-- Tehlike -->
+                    <div onmouseenter="setGridHighlight('highlight-hazard')" onmouseleave="setGridHighlight('')"
+                         class="flex flex-col items-center gap-1 p-1.5 rounded-lg bg-red-50/70 hover:bg-red-100 border border-red-200 cursor-pointer transition">
+                        <span class="w-5 h-5 rounded bg-red-500 border-2 border-yellow-300 flex items-center justify-center text-[10px] text-white font-black">!</span>
+                        <span class="text-red-700">Tehlike</span>
+                    </div>
+                    <!-- Ödül -->
+                    <div onmouseenter="setGridHighlight('highlight-reward')" onmouseleave="setGridHighlight('')"
+                         class="flex flex-col items-center gap-1 p-1.5 rounded-lg bg-amber-50/80 hover:bg-amber-100 border border-amber-200 cursor-pointer transition">
+                        <span class="w-5 h-5 rounded bg-amber-400 border-2 border-amber-600 flex items-center justify-center text-[11px] text-white">💎</span>
+                        <span class="text-amber-700">Ödül</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Görev Talimatı Kartı -->
+            <div class="w-full max-w-[390px] bg-white rounded-2xl p-3 border-2 border-blue-200 flex items-center gap-3 shadow-xs">
+                <div class="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-2xl flex-shrink-0">
+                    💡
+                </div>
+                <div class="flex-1">
+                    <span class="text-[11px] uppercase tracking-wider font-black text-blue-600 block mb-0.5">Görev Talimatı</span>
+                    <p id="instruction-text" class="text-xs sm:text-sm font-bold text-slate-700 leading-snug">
+                        Hoş geldin! Kodi'yi Altın Elmas ödülüne ulaştırmak için 1 tane 'D → Sağa' bloğu ekle ve Çalıştır'a bas.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. ORTA PANEL: Komut Blokları & Sola Sürükle-Sil Bölgesi -->
+        <section id="toolbox-panel"
+                 ondragover="handleToolboxDragOver(event)"
+                 ondragleave="handleToolboxDragLeave(event)"
+                 ondrop="handleToolboxDrop(event)"
+                 class="lg:col-span-3 xl:col-span-3 bg-slate-100 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-300 relative transition-colors duration-150">
+            <div class="bg-slate-800 text-white font-black text-center py-2.5 px-3 text-sm sm:text-base tracking-wide border-b border-slate-700 flex items-center justify-center gap-2">
+                <span>🧩</span>
+                <span>Komut Blokları</span>
+            </div>
+
+            <!-- Sola Sürükle-Sil Kırmızı Uyarı Katmanı -->
+            <div id="toolbox-delete-overlay" class="hidden absolute inset-0 bg-red-600/92 z-40 flex flex-col items-center justify-center text-white p-4 text-center pointer-events-none">
+                <div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-4xl mb-2 animate-bounce">
+                    🗑️
+                </div>
+                <p class="font-black text-lg tracking-wide">Silmek için buraya bırak 🗑️</p>
+                <p class="text-xs text-red-100 mt-1 font-bold">Bloğu çalışma alanından kaldır</p>
+            </div>
+
+            <div id="toolbox-container" class="flex-1 p-4 flex flex-row lg:flex-col flex-wrap items-center justify-center lg:justify-start gap-2.5 lg:gap-0 overflow-y-auto">
+                <!-- Bloklar JS ile oluşturulacak -->
+            </div>
+
+            <div class="p-2.5 text-center text-xs text-slate-600 font-bold bg-slate-200/80 border-t border-slate-300">
+                Eklemek için tıkla veya sağa sürükle;<br class="hidden lg:inline"> silmek için sola geri sürükle.
+            </div>
+        </section>
+
+        <!-- 3. SAĞ PANEL: Algoritma Çalışma Alanı -->
+        <section class="lg:col-span-4 xl:col-span-5 flex flex-col relative min-h-[380px] bg-white">
+            <div class="bg-slate-800 text-white font-black py-2 px-4 text-sm sm:text-base border-b border-slate-700 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span>⚡</span>
+                    <span>Algoritma Çalışma Alanı</span>
+                </div>
+                <button onclick="openCodeModal()" class="bg-slate-700 hover:bg-slate-600 text-amber-300 text-xs sm:text-sm font-extrabold px-3 py-1 rounded-lg border border-slate-600 flex items-center gap-1.5 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                    <span>Kodu Göster</span>
+                </button>
+            </div>
+
+            <!-- Çalışma Alanı (Noktalı Izgara) -->
+            <div id="workspace-area" class="flex-1 workspace-grid p-5 relative overflow-y-auto"
+                 ondragover="handleWorkspaceDragOver(event)"
+                 ondrop="handleWorkspaceDrop(event)">
+
+                <!-- Çöp Kutusu -->
+                <div id="trash-can"
+                     ondragover="handleTrashDragOver(event)"
+                     ondragleave="handleTrashDragLeave(event)"
+                     ondrop="handleTrashDrop(event)"
+                     onclick="clearAllBlocks()"
+                     title="Bloğu silmek için buraya sürükle veya tümünü temizlemek için tıkla"
+                     class="fixed lg:absolute bottom-4 right-4 lg:top-4 lg:bottom-auto lg:right-4 w-13 h-13 p-3 rounded-2xl bg-slate-800 hover:bg-red-600 text-white flex items-center justify-center shadow-lg cursor-pointer transition-all duration-150 z-30 border-2 border-slate-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                </div>
+
+                <!-- Blok Zinciri -->
+                <div class="inline-flex flex-col items-start pt-1 pl-2 pb-16">
+                    <div class="when-run-block">
+                        <span>🚩 Görev Başladığında</span>
+                    </div>
+
+                    <div id="program-list" class="flex flex-col items-start min-h-[160px] min-w-[210px] pt-1">
+                        <!-- Bloklar buraya yerleşir -->
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL 1: Görev Sonucu / Fazla Blok Uyarısı / Hata Penceresi -->
+    <div id="feedback-modal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div id="modal-card" class="bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-4 border-amber-400 relative overflow-hidden">
+            <!-- Konfeti Katmanı -->
+            <div id="confetti-container" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+
+            <div id="modal-icon" class="w-20 h-20 mx-auto mb-3 flex items-center justify-center rounded-2xl bg-amber-50 border-2 border-amber-300 text-5xl relative z-10">
+                💎
+            </div>
+            <h2 id="modal-title" class="text-2xl font-black text-slate-900 mb-2 relative z-10">Mükemmel Algoritma!</h2>
+            <p id="modal-message" class="text-slate-600 font-bold mb-4 text-sm sm:text-base relative z-10">Altın Elmas ödülüne ulaştın!</p>
+
+            <!-- Fazla Blok Karşılaştırma Kutusu (Sadece fazla blok varsa görünür) -->
+            <div id="excess-comparison-box" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 mb-4 text-sm font-extrabold text-amber-900 relative z-10">
+                <div class="flex justify-around items-center">
+                    <div>
+                        <span class="block text-xs text-amber-700">Senin Kullandığın</span>
+                        <span id="modal-used-blocks" class="text-xl font-black text-red-600">3 Blok</span>
+                    </div>
+                    <div class="h-8 w-0.5 bg-amber-300"></div>
+                    <div>
+                        <span class="block text-xs text-amber-700">İdeal Hedef</span>
+                        <span id="modal-ideal-blocks" class="text-xl font-black text-emerald-600">1 Blok</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Başarı Yıldızları -->
+            <div id="modal-stars" class="flex justify-center gap-2 mb-5 text-3xl relative z-10">
+                <span>⭐</span><span>⭐</span><span>⭐</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 justify-center relative z-10">
+                <button id="modal-retry-btn" onclick="closeFeedbackModal(); resetLevelState();" class="px-4 py-2.5 rounded-xl font-extrabold bg-slate-200 hover:bg-slate-300 text-slate-800 transition cursor-pointer">
+                    Tekrar Dene
+                </button>
+                <button id="modal-next-btn" onclick="nextLevel()" class="btn-3d-green px-5 py-2.5 rounded-xl text-base cursor-pointer">
+                    Sonraki Bölüm →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Türkçe / JavaScript Kod Önizleme -->
+    <div id="code-modal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 text-slate-100 rounded-2xl max-w-lg w-full p-6 shadow-2xl border-2 border-slate-700">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                    <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                    <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                    <h3 class="font-black text-base text-amber-300 ml-2">Kodi Algoritma Kodu</h3>
+                </div>
+                <button onclick="closeCodeModal()" class="text-slate-400 hover:text-white font-black text-xl cursor-pointer">&times;</button>
+            </div>
+            <p class="text-xs text-slate-400 mb-3 font-semibold">Oluşturduğun blokların gerçek programlama dili karşılığı:</p>
+            <pre id="generated-js-code" style="font-family: 'JetBrains Mono', monospace;" class="bg-slate-950 p-4 rounded-xl text-emerald-400 text-sm overflow-x-auto border border-slate-800 leading-relaxed"></pre>
+            <div class="mt-5 flex justify-end gap-2">
+                <button onclick="copyGeneratedCode()" id="copy-code-btn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-sm font-bold transition cursor-pointer">
+                    Kodu Kopyala
+                </button>
+                <button onclick="closeCodeModal()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition cursor-pointer">
+                    Kapat
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: 50 Bölüm Haritası ve İlerleme Penceresi -->
+    <div id="level-map-modal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div class="bg-white text-slate-900 rounded-3xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl border-4 border-slate-800 flex flex-col max-h-[88vh]">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+                <div>
+                    <h3 class="font-black text-xl text-slate-900 flex items-center gap-2">
+                        <span>🗺️</span>
+                        <span>Bölümler (1 – 50)</span>
+                    </h3>
+                    <p class="text-xs text-blue-600 font-extrabold mt-0.5" id="map-progress-summary">Tamamlanan: 0 / 50 Bölüm</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="resetAllProgress()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-red-100 text-slate-600 hover:text-red-700 border border-slate-300 text-xs font-extrabold transition cursor-pointer">
+                        İlerlemeyi Sıfırla
+                    </button>
+                    <button onclick="closeLevelMapModal()" class="w-9 h-9 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-xl flex items-center justify-center cursor-pointer">&times;</button>
+                </div>
+            </div>
+
+            <!-- Aşama Özeti -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 text-[11px] font-extrabold">
+                <div class="bg-blue-50 border border-blue-200 rounded-xl px-2.5 py-1.5 text-blue-800">1–8: Temel Adımlar</div>
+                <div class="bg-red-50 border border-red-200 rounded-xl px-2.5 py-1.5 text-red-800">9–16: Duvar ve Tehlike</div>
+                <div class="bg-pink-50 border border-pink-200 rounded-xl px-2.5 py-1.5 text-pink-800">17–30: 🔄 Tekrarla Döngüsü</div>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 text-amber-800">31–50: Usta & Hata Ayıklama</div>
+            </div>
+
+            <!-- 50 Bölüm Izgarası -->
+            <div id="all-levels-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 overflow-y-auto p-1 pr-2">
+                <!-- JS ile 50 bölüm butonu eklenecek -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. WEB AUDIO API SES EFEKTLERİ
+           ========================================================================== */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon-on').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('sound-icon-off').classList.toggle('hidden', soundEnabled);
+        }
+
+        function playSnapSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.06);
+            gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.07);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.07);
+        }
+
+        function playDeleteSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.12);
+            gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.13);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.13);
+        }
+
+        function playMoveSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(280, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(420, audioCtx.currentTime + 0.09);
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        function playBumpSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(65, audioCtx.currentTime + 0.22);
+            gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.24);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.24);
+        }
+
+        function playWinSound(isPerfect = true) {
+            if (!soundEnabled) return;
+            initAudio();
+            const notes = isPerfect ? [523.25, 659.25, 783.99, 1046.50] : [523.25, 659.25, 587.33];
+            notes.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                const t = audioCtx.currentTime + idx * 0.1;
+                osc.frequency.setValueAtTime(freq, t);
+                gain.gain.setValueAtTime(0.2, t);
+                gain.gain.exponentialRampToValueAtTime(0.01, t + 0.34);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(t);
+                osc.stop(t + 0.35);
+            });
+        }
+
+        /* ==========================================================================
+           2. 50 DOĞRULANMIŞ BÖLÜM MÜFREDATI (EN BASİTTEN İLERİ SEVİYEYE)
+           Hücre Kodları:
+           'P' : Yürünebilir Yol (Temiz Beyaz Karo)
+           'W' : Katı Duvar / Engel (Koyu Lacivert 3D Blok)
+           'H' : Tehlike / Tuzak (Kırmızı Uyarı Mayını)
+           ========================================================================== */
+        function buildArena(walkCoords, options = {}) {
+            const grid = Array.from({ length: 8 }, () => Array(8).fill('W'));
+            // Yürünebilir yolları aç
+            walkCoords.forEach(([r, c]) => {
+                if (r >= 0 && r < 8 && c >= 0 && c < 8) {
+                    grid[r][c] = 'P';
+                }
+            });
+            // Ekstra alternatif güvenli yol kareleri (varsa)
+            (options.extraPaths || []).forEach(([r, c]) => {
+                if (r >= 0 && r < 8 && c >= 0 && c < 8) {
+                    grid[r][c] = 'P';
+                }
+            });
+            // Tehlikeli kırmızı tuzakları yerleştir
+            (options.hazards || []).forEach(([r, c]) => {
+                if (r >= 0 && r < 8 && c >= 0 && c < 8) {
+                    grid[r][c] = 'H';
+                }
+            });
+            return grid;
+        }
+
+        function tracePath(start, moves) {
+            const coords = [[start.r, start.c]];
+            let r = start.r;
+            let c = start.c;
+            const delta = { U: [-1, 0], D: [1, 0], R: [0, 1], L: [0, -1] };
+            moves.forEach(m => {
+                r += delta[m][0];
+                c += delta[m][1];
+                coords.push([r, c]);
+            });
+            return { coords, goal: { r, c } };
+        }
+
+        function createAll50Levels() {
+            const specs = [
+                // --- AŞAMA 1: EN BASİT DÜZEY (BÖLÜM 1 - 8, TAMAMEN BOŞ BAŞLANGIÇ) ---
+                {
+                    title: "Bölüm 1: İlk Adım",
+                    subtitle: "Temel Hareket • Başlangıç",
+                    instruction: "Hoş geldin! Kodi'yi Altın Elmas ödülüne ulaştırmak için 1 tane 'D → Sağa' bloğu ekle ve Çalıştır'a bas.",
+                    start: { r: 3, c: 3 }, moves: ['R'], optimal: 1, repeat: false
+                },
+                {
+                    title: "Bölüm 2: İki Adım İleri",
+                    subtitle: "Ardışık Komutlar",
+                    instruction: "Altın Elmas 2 kare sağda! İki adet 'D → Sağa' bloğunu alt alta birleştir.",
+                    start: { r: 3, c: 2 }, moves: ['R', 'R'], optimal: 2, repeat: false
+                },
+                {
+                    title: "Bölüm 3: Güney Yolu",
+                    subtitle: "Aşağı Hareket",
+                    instruction: "Ödül aşağıda parlıyor! İki adet 'G ↓ Aşağı' bloğu kullanarak elmasa ulaş.",
+                    start: { r: 2, c: 3 }, moves: ['D', 'D'], optimal: 2, repeat: false
+                },
+                {
+                    title: "Bölüm 4: Kuzey Yolu",
+                    subtitle: "Yukarı Hareket",
+                    instruction: "Kodi'yi yukarı çıkarmak için iki adet 'K ↑ Yukarı' bloğu ekle.",
+                    start: { r: 5, c: 4 }, moves: ['U', 'U'], optimal: 2, repeat: false
+                },
+                {
+                    title: "Bölüm 5: Batı Koridoru",
+                    subtitle: "Sola Hareket",
+                    instruction: "Altın Elmas sol tarafta! Üç adet 'B ← Sola' bloğunu birleştirerek ödülü al.",
+                    start: { r: 4, c: 5 }, moves: ['L', 'L', 'L'], optimal: 3, repeat: false
+                },
+                {
+                    title: "Bölüm 6: İlk Köşe Dönüşü",
+                    subtitle: "L-Dönüşü",
+                    instruction: "Önce 1 adım 'D → Sağa', sonra 1 adım 'G ↓ Aşağı' bloğu ekleyerek köşeyi dön.",
+                    start: { r: 3, c: 3 }, moves: ['R', 'D'], optimal: 2, repeat: false
+                },
+                {
+                    title: "Bölüm 7: Uzun L-Koridoru",
+                    subtitle: "Çoklu Adım ve Dönüş",
+                    instruction: "Önce 2 adım 'D → Sağa', ardından 2 adım 'K ↑ Yukarı' ilerleyerek elmasa ulaş.",
+                    start: { r: 5, c: 2 }, moves: ['R', 'R', 'U', 'U'], optimal: 4, repeat: false
+                },
+                {
+                    title: "Bölüm 8: Çift Dönüş",
+                    subtitle: "Zikzak Başlangıcı",
+                    instruction: "Sağa git, aşağı in ve tekrar sağa dönerek Altın Elması topla!",
+                    start: { r: 2, c: 2 }, moves: ['R', 'R', 'D', 'D', 'R'], optimal: 5, repeat: false
+                },
+
+                // --- AŞAMA 2: DUVARLAR VE KIRMIZI TEHLİKE TUZAKLARI (BÖLÜM 9 - 16) ---
+                {
+                    title: "Bölüm 9: Duvar Etrafından",
+                    subtitle: "Engel Aşma",
+                    instruction: "Ortadaki koyu duvarlardan geçemezsin! Üstteki beyaz yolu kullanarak elmasa ulaş.",
+                    start: { r: 4, c: 2 }, moves: ['U', 'U', 'R', 'R', 'R', 'D', 'D'], optimal: 7, repeat: false
+                },
+                {
+                    title: "Bölüm 10: Kırmızı Tehlike!",
+                    subtitle: "Tuzaklardan Kaçınma",
+                    instruction: "Kırmızı tehlike tuzağına basma! Üst koridordan güvenle dolaşarak ödülü al.",
+                    start: { r: 3, c: 1 }, moves: ['U', 'R', 'R', 'R', 'D'], optimal: 5, repeat: false,
+                    hazards: [[3, 2], [3, 3]], extraPaths: [[4, 1], [4, 2], [4, 3]]
+                },
+                {
+                    title: "Bölüm 11: İkiz Tuzak Geçidi",
+                    subtitle: "Dikkatli Rota Seçimi",
+                    instruction: "Kırmızı tuzakların arasından beyaz yolu takip ederek güneydeki elmasa ulaş.",
+                    start: { r: 2, c: 2 }, moves: ['R', 'R', 'D', 'D', 'D', 'L'], optimal: 6, repeat: false,
+                    hazards: [[3, 3], [4, 5]], extraPaths: [[2, 5], [3, 5]]
+                },
+                {
+                    title: "Bölüm 12: U-Koridoru",
+                    subtitle: "Geri Dönüş Manevrası",
+                    instruction: "Duvarlarla çevrili U şeklindeki beyaz koridoru takip ederek elması al.",
+                    start: { r: 2, c: 2 }, moves: ['D', 'D', 'D', 'R', 'R', 'R', 'U', 'U', 'U'], optimal: 9, repeat: false
+                },
+                {
+                    title: "Bölüm 13: Küçük Basamaklar",
+                    subtitle: "Merdiven Deseni",
+                    instruction: "Sağa ve yukarı adımlarını sırayla dizerek basamakları tırman.",
+                    start: { r: 5, c: 2 }, moves: ['R', 'U', 'R', 'U', 'R', 'U'], optimal: 6, repeat: false,
+                    hazards: [[5, 3], [4, 4]], extraPaths: [[4, 2], [3, 3]]
+                },
+                {
+                    title: "Bölüm 14: Tehlike Zikzağı",
+                    subtitle: "Tuzak Hattı",
+                    instruction: "Kırmızı tuzaklara dokunmadan zikzak çizerek karşıdaki Altın Elmasa ulaş.",
+                    start: { r: 2, c: 1 }, moves: ['R', 'D', 'D', 'R', 'R', 'U', 'R', 'D'], optimal: 8, repeat: false,
+                    hazards: [[3, 1], [2, 3], [4, 3], [2, 5]]
+                },
+                {
+                    title: "Bölüm 15: Alt Geçit",
+                    subtitle: "Güvenli Yol Seçimi",
+                    instruction: "Üst yol kırmızı tuzaklarla kapalı! Aşağıdaki temiz beyaz yolu kullan.",
+                    start: { r: 2, c: 1 }, moves: ['D', 'D', 'D', 'R', 'R', 'R', 'R', 'U', 'U', 'U'], optimal: 10, repeat: false,
+                    hazards: [[2, 2], [2, 3], [2, 4]]
+                },
+                {
+                    title: "Bölüm 16: Dar Köprü",
+                    subtitle: "Aşama 2 Finali",
+                    instruction: "İki yanı kırmızı tuzaklarla çevrili dar beyaz köprüden geçerek elması al!",
+                    start: { r: 6, c: 3 }, moves: ['U', 'U', 'L', 'U', 'U', 'R', 'R', 'U'], optimal: 8, repeat: false,
+                    hazards: [[4, 1], [4, 3], [2, 1], [2, 3]]
+                },
+
+                // --- AŞAMA 3: PEMBE TEKRARLA (DÖNGÜ) BLOĞU (BÖLÜM 17 - 30) ---
+                {
+                    title: "Bölüm 17: Döngü Gücü!",
+                    subtitle: "Yeni Blok: 🔄 Tekrarla",
+                    instruction: "Artık pembe 'Tekrarla' bloğun var! 5 tane 'D → Sağa' yerine 'Tekrarla (5 kez)' içine 1 tane 'D → Sağa' koy!",
+                    start: { r: 3, c: 1 }, moves: ['R', 'R', 'R', 'R', 'R'], optimal: 2, repeat: true, defRep: 5
+                },
+                {
+                    title: "Bölüm 18: Aşağı Hiper-Döngü",
+                    subtitle: "Tekrarla ile İniş",
+                    instruction: "Tekrarla (5 kez) bloğunun içine 'G ↓ Aşağı' koyarak sadece 2 blokla Altın Elmasa ulaş!",
+                    start: { r: 1, c: 4 }, moves: ['D', 'D', 'D', 'D', 'D'], optimal: 2, repeat: true, defRep: 5
+                },
+                {
+                    title: "Bölüm 19: Kuzey Ekspresi",
+                    subtitle: "6 Adımlık Tekrar",
+                    instruction: "Tekrar sayısını 6 kez olarak ayarla ve içine 'K ↑ Yukarı' bloğunu yerleştir.",
+                    start: { r: 6, c: 3 }, moves: ['U', 'U', 'U', 'U', 'U', 'U'], optimal: 2, repeat: true, defRep: 6
+                },
+                {
+                    title: "Bölüm 20: Batı Koridoru",
+                    subtitle: "Tuzakların Yanından Geçiş",
+                    instruction: "Kırmızı tuzakların yanından Tekrarla (6 kez) ve 'B ← Sola' ile hızla geç!",
+                    start: { r: 4, c: 6 }, moves: ['L', 'L', 'L', 'L', 'L', 'L'], optimal: 2, repeat: true, defRep: 6,
+                    hazards: [[3, 2], [3, 4], [5, 3], [5, 5]]
+                },
+                {
+                    title: "Bölüm 21: Döngü ve Dönüş",
+                    subtitle: "Döngü Sonrası Komut",
+                    instruction: "Önce Tekrarla (4 kez) ile sağa git, ardından döngünün ALTINA iki adet 'G ↓ Aşağı' bloğu ekle!",
+                    start: { r: 2, c: 1 }, moves: ['R', 'R', 'R', 'R', 'D', 'D'], optimal: 4, repeat: true, defRep: 4
+                },
+                {
+                    title: "Bölüm 22: Çift Döngülü L-Yolu",
+                    subtitle: "İki Ayrı Döngü Kullanımı",
+                    instruction: "Önce 'D → Sağa' için bir Tekrarla (4 kez), altına 'K ↑ Yukarı' için ikinci bir Tekrarla (4 kez) ekle!",
+                    start: { r: 5, c: 1 }, moves: ['R', 'R', 'R', 'R', 'U', 'U', 'U', 'U'], optimal: 4, repeat: true, defRep: 4
+                },
+                {
+                    title: "Bölüm 23: Merdiven Algoritması",
+                    subtitle: "Döngü İçinde 2 Komut",
+                    instruction: "Tekrarla (4 kez) bloğunun içine hem 'D → Sağa' hem 'G ↓ Aşağı' koyarak merdiven in!",
+                    start: { r: 1, c: 1 }, moves: ['R', 'D', 'R', 'D', 'R', 'D', 'R', 'D'], optimal: 3, repeat: true, defRep: 4,
+                    hazards: [[2, 1], [3, 2], [4, 3]]
+                },
+                {
+                    title: "Bölüm 24: Yükselen Basamaklar",
+                    subtitle: "Kuzeydoğu Tırmanışı",
+                    instruction: "Tekrarla (4 kez) içine 'K ↑ Yukarı' ve 'D → Sağa' yerleştirerek sadece 3 blokla zirveye çık!",
+                    start: { r: 5, c: 1 }, moves: ['U', 'R', 'U', 'R', 'U', 'R', 'U', 'R'], optimal: 3, repeat: true, defRep: 4,
+                    hazards: [[5, 2], [4, 3], [3, 4]]
+                },
+                {
+                    title: "Bölüm 25: Ters Merdiven",
+                    subtitle: "Sola ve Aşağı Desen",
+                    instruction: "Tekrarla (4 kez) bloğu ile sola ve aşağı inen basamakları oluştur.",
+                    start: { r: 1, c: 5 }, moves: ['L', 'D', 'L', 'D', 'L', 'D', 'L', 'D'], optimal: 3, repeat: true, defRep: 4,
+                    hazards: [[2, 5], [3, 4], [4, 3]]
+                },
+                {
+                    title: "Bölüm 26: Geniş Basamaklar",
+                    subtitle: "Döngü İçinde 3 Komut",
+                    instruction: "Tekrarla (3 kez) içine 'D → Sağa', 'D → Sağa' ve 'G ↓ Aşağı' koyarak geniş basamakları in!",
+                    start: { r: 1, c: 0 }, moves: ['R', 'R', 'D', 'R', 'R', 'D', 'R', 'R', 'D'], optimal: 4, repeat: true, defRep: 3,
+                    hazards: [[2, 1], [3, 3]]
+                },
+                {
+                    title: "Bölüm 27: Büyük U-Döngüsü",
+                    subtitle: "Üç Döngü Zinciri",
+                    instruction: "Üç adet Tekrarla (4 kez) bloğunu alt alta dizerek büyük U koridorunu sadece 6 blokla tamamla!",
+                    start: { r: 1, c: 1 }, moves: ['D', 'D', 'D', 'D', 'R', 'R', 'R', 'R', 'U', 'U', 'U', 'U'], optimal: 6, repeat: true, defRep: 4
+                },
+                {
+                    title: "Bölüm 28: Dalga Algoritması",
+                    subtitle: "Tekrarlayan Zikzak",
+                    instruction: "Tekrarla (3 kez) içine 'K ↑ Yukarı', 'D → Sağa', 'G ↓ Aşağı', 'D → Sağa' koyarak dalga yolunu aş!",
+                    start: { r: 4, c: 1 }, moves: ['U', 'R', 'D', 'R', 'U', 'R', 'D', 'R', 'U', 'R', 'D', 'R'], optimal: 5, repeat: true, defRep: 3,
+                    hazards: [[4, 2], [4, 4], [4, 6]]
+                },
+                {
+                    title: "Bölüm 29: Kule ve Köprü",
+                    subtitle: "Merdiven + Düz Döngü",
+                    instruction: "Önce merdiven döngüsüyle yukarı çık, ardından düz bir 'D → Sağa' döngüsüyle ödüle ulaş.",
+                    start: { r: 5, c: 1 }, moves: ['U', 'R', 'U', 'R', 'U', 'R', 'R', 'R'], optimal: 5, repeat: true, defRep: 3
+                },
+                {
+                    title: "Bölüm 30: Çevre Turu",
+                    subtitle: "Aşama 3 Finali",
+                    instruction: "Üç kenarı Tekrarla bloklarıyla dolaşarak Altın Elmasa ulaş ve Usta Aşamasına geç!",
+                    start: { r: 1, c: 1 }, moves: ['R', 'R', 'R', 'R', 'R', 'D', 'D', 'D', 'D', 'D', 'L', 'L', 'L', 'L'], optimal: 6, repeat: true, defRep: 5
+                },
+
+                // --- AŞAMA 4: USTA ALGORİTMALAR VE HATA AYIKLAMA (BÖLÜM 31 - 50) ---
+                {
+                    title: "Bölüm 31: Çift Merdiven",
+                    subtitle: "İki Yönlü Desen",
+                    instruction: "Önce yukarı-sağa, sonra aşağı-sağa merdiven döngüleri kurarak ödüle ulaş.",
+                    start: { r: 5, c: 1 }, moves: ['U', 'R', 'U', 'R', 'U', 'R', 'D', 'R', 'D', 'R', 'D', 'R'], optimal: 6, repeat: true, defRep: 3,
+                    hazards: [[5, 3], [4, 4]]
+                },
+                {
+                    title: "Bölüm 32: Spiral Giriş",
+                    subtitle: "Dıştan İçe Sarmal",
+                    instruction: "Spiral beyaz koridoru döngülerle takip ederek merkezdeki Altın Elmasa ulaş!",
+                    start: { r: 1, c: 1 }, moves: ['R', 'R', 'R', 'R', 'R', 'D', 'D', 'D', 'D', 'L', 'L', 'L', 'U', 'U', 'R'], optimal: 9, repeat: true, defRep: 5
+                },
+                {
+                    title: "Bölüm 33: S-Tüneli",
+                    subtitle: "Uzun Koridor Geçişi",
+                    instruction: "Uzun tünelleri Tekrarla bloklarıyla en az blok kullanarak geç!",
+                    start: { r: 1, c: 1 }, moves: ['R', 'R', 'R', 'R', 'R', 'D', 'D', 'L', 'L', 'L', 'L', 'L', 'D', 'D', 'R', 'R', 'R', 'R', 'R'], optimal: 8, repeat: true, defRep: 5
+                },
+                {
+                    title: "Bölüm 34: Tuzak Çemberi",
+                    subtitle: "Merkeze Sızma",
+                    instruction: "Kırmızı tuzakların arasından kuzey geçidini kullanarak merkezdeki elmasa ulaş!",
+                    start: { r: 6, c: 1 }, moves: ['U', 'U', 'U', 'U', 'U', 'R', 'R', 'R', 'D', 'D'], optimal: 6, repeat: true, defRep: 5,
+                    hazards: [[4, 3], [4, 5], [5, 4]]
+                },
+                {
+                    title: "Bölüm 35: Kare Merdiven",
+                    subtitle: "2x2 Basamaklar",
+                    instruction: "Tekrarla (3 kez) içine 4 komut yerleştirerek büyük kare basamakları tırman!",
+                    start: { r: 6, c: 1 }, moves: ['U', 'U', 'R', 'R', 'U', 'U', 'R', 'R', 'U', 'U', 'R', 'R'], optimal: 5, repeat: true, defRep: 3,
+                    hazards: [[6, 3], [4, 5]]
+                },
+                {
+                    title: "Bölüm 36: Kuzeybatı İnişi",
+                    subtitle: "Çapraz Koridor",
+                    instruction: "Sağ üst köşeden sol alt köşeye en az blokla in!",
+                    start: { r: 1, c: 6 }, moves: ['D', 'D', 'L', 'L', 'D', 'D', 'L', 'L', 'D', 'D', 'L', 'L'], optimal: 5, repeat: true, defRep: 3,
+                    hazards: [[3, 6], [5, 4]]
+                },
+                {
+                    title: "Bölüm 37: Labirent Geçidi",
+                    subtitle: "Keskin Dönüşler",
+                    instruction: "Duvarlar ve kırmızı tuzaklar arasındaki tek güvenli rotayı kodla!",
+                    start: { r: 1, c: 1 }, moves: ['D', 'D', 'R', 'R', 'U', 'U', 'R', 'R', 'D', 'D', 'D', 'D', 'L', 'L'], optimal: 10, repeat: true, defRep: 2,
+                    hazards: [[3, 1], [1, 3], [5, 2]]
+                },
+                {
+                    title: "Bölüm 38: Hata Ayıklama I",
+                    subtitle: "Hatalı Kodu Düzelt",
+                    instruction: "Hata Ayıklama Görevi! Hazır verilen koddaki 1 fazla 'D → Sağa' bloğunu silerek Kodi'yi tuzaktan kurtar.",
+                    start: { r: 2, c: 2 }, moves: ['R', 'D', 'D'], optimal: 3, repeat: false,
+                    hazards: [[2, 4]], extraPaths: [[2, 4]],
+                    initialProgram: [
+                        { id: 'dbg38-1', type: 'R' },
+                        { id: 'dbg38-2', type: 'R' },
+                        { id: 'dbg38-3', type: 'D' },
+                        { id: 'dbg38-4', type: 'D' }
+                    ]
+                },
+                {
+                    title: "Bölüm 39: Hata Ayıklama II",
+                    subtitle: "Döngü Sayacı Hatası",
+                    instruction: "Hata Ayıklama Görevi! Döngü sayacı fazla ayarlanmış. Tekrar sayısını 4 kez yaparak tuzağa basmayı önle.",
+                    start: { r: 4, c: 1 }, moves: ['R', 'R', 'R', 'R'], optimal: 2, repeat: true, defRep: 4,
+                    hazards: [[4, 6]], extraPaths: [[4, 6]],
+                    initialProgram: [
+                        { id: 'dbg39-1', type: 'REPEAT', count: 5, children: [{ id: 'dbg39-2', type: 'R' }] }
+                    ]
+                },
+                {
+                    title: "Bölüm 40: Hata Ayıklama III",
+                    subtitle: "Yanlış Yön Komutu",
+                    instruction: "Hata Ayıklama Görevi! Döngünün içindeki yanlış yön bloğunu çıkarıp yerine 'G ↓ Aşağı' koy!",
+                    start: { r: 1, c: 1 }, moves: ['R', 'D', 'R', 'D', 'R', 'D'], optimal: 3, repeat: true, defRep: 3,
+                    hazards: [[0, 2]], extraPaths: [[0, 2]],
+                    initialProgram: [
+                        { id: 'dbg40-1', type: 'REPEAT', count: 3, children: [
+                            { id: 'dbg40-2', type: 'R' },
+                            { id: 'dbg40-3', type: 'U' }
+                        ]}
+                    ]
+                },
+                {
+                    title: "Bölüm 41: Simetrik Köprü",
+                    subtitle: "İki Döngülü Simetri",
+                    instruction: "Tırmanış ve iniş döngülerini birleştirerek karşıdaki Altın Elmasa ulaş.",
+                    start: { r: 6, c: 1 }, moves: ['U', 'R', 'U', 'R', 'U', 'R', 'R', 'D', 'R', 'D', 'R', 'D'], optimal: 7, repeat: true, defRep: 3,
+                    hazards: [[4, 1], [5, 5]]
+                },
+                {
+                    title: "Bölüm 42: Çift Spiral",
+                    subtitle: "Dış Çerçeve Turu",
+                    instruction: "8x8 tahtanın dış koridorunu döngülerle katet!",
+                    start: { r: 6, c: 6 }, moves: ['U', 'U', 'U', 'U', 'U', 'L', 'L', 'L', 'L', 'L', 'D', 'D', 'D', 'D', 'R', 'R', 'R'], optimal: 8, repeat: true, defRep: 5
+                },
+                {
+                    title: "Bölüm 43: Dalga Sırtı",
+                    subtitle: "3x Tekrarlı Zikzak",
+                    instruction: "Tekrarla (3 kez) içine 4 komut yerleştirerek tuzakların üzerinden atla!",
+                    start: { r: 2, c: 1 }, moves: ['D', 'R', 'U', 'R', 'D', 'R', 'U', 'R', 'D', 'R', 'U', 'R', 'D', 'R'], optimal: 6, repeat: true, defRep: 3,
+                    hazards: [[2, 2], [2, 4], [2, 6]]
+                },
+                {
+                    title: "Bölüm 44: İkiz Kule",
+                    subtitle: "Yüksek İrtifa",
+                    instruction: "İki yüksek koridoru en az blokla aşarak zirvedeki ödülü al.",
+                    start: { r: 6, c: 1 }, moves: ['U', 'U', 'U', 'U', 'R', 'R', 'D', 'D', 'D', 'D', 'R', 'R', 'U', 'U', 'U', 'U'], optimal: 8, repeat: true, defRep: 4,
+                    hazards: [[4, 2], [4, 4]]
+                },
+                {
+                    title: "Bölüm 45: Hızlı Geçit",
+                    subtitle: "Verimlilik Testi",
+                    instruction: "3 yıldız kazanmak için ideal blok sayısını aşmadan elmasa ulaş!",
+                    start: { r: 1, c: 1 }, moves: ['R', 'R', 'R', 'R', 'R', 'D', 'D', 'D', 'L', 'L', 'L', 'D', 'D', 'R', 'R', 'R'], optimal: 8, repeat: true, defRep: 5,
+                    hazards: [[2, 2], [5, 2]]
+                },
+                {
+                    title: "Bölüm 46: Uzun Merdiven",
+                    subtitle: "5 Basamaklı Tırmanış",
+                    instruction: "Tekrarla (5 kez) bloğu ile 5 basamak birden tırman ve son adımı at!",
+                    start: { r: 6, c: 1 }, moves: ['R', 'U', 'R', 'U', 'R', 'U', 'R', 'U', 'R', 'U', 'R'], optimal: 4, repeat: true, defRep: 5,
+                    hazards: [[6, 3], [5, 4], [4, 5]]
+                },
+                {
+                    title: "Bölüm 47: Tuzak Labirenti",
+                    subtitle: "Hassas Planlama",
+                    instruction: "Her köşesi tuzaklarla korunan bu koridorda tek bir fazla adım bile tehlikeli!",
+                    start: { r: 1, c: 1 }, moves: ['R', 'R', 'D', 'D', 'R', 'R', 'D', 'D', 'L', 'L', 'L', 'L'], optimal: 8, repeat: true, defRep: 2,
+                    hazards: [[1, 4], [3, 2], [5, 5]]
+                },
+                {
+                    title: "Bölüm 48: Kuantum Sıçraması",
+                    subtitle: "İleri Döngü Zinciri",
+                    instruction: "Döngüleri art arda bağlayarak tahtanın karşı ucundaki elmasa ulaş.",
+                    start: { r: 6, c: 1 }, moves: ['U', 'U', 'U', 'R', 'R', 'R', 'U', 'U', 'R', 'R', 'D', 'D', 'D', 'D', 'D'], optimal: 8, repeat: true, defRep: 3
+                },
+                {
+                    title: "Bölüm 49: Büyük Final Öncesi",
+                    subtitle: "Usta Algoritma Sınavı",
+                    instruction: "50. bölümden önceki son sınav! En kısa algoritmayı kurarak kapıyı aç.",
+                    start: { r: 1, c: 6 }, moves: ['L', 'L', 'L', 'L', 'L', 'D', 'D', 'D', 'R', 'R', 'R', 'R', 'D', 'D', 'L', 'L', 'L', 'L'], optimal: 8, repeat: true, defRep: 5,
+                    hazards: [[2, 3], [5, 5]]
+                },
+                {
+                    title: "Bölüm 50: Algoritma Büyük Ustası",
+                    subtitle: "50. Bölüm • Büyük Final!",
+                    instruction: "Tebrikler! 50. ve son bölüme ulaştın. Merkezdeki son Altın Elmas ödülünü topla ve KodiLab Şampiyonu ol!",
+                    start: { r: 6, c: 1 }, moves: ['U', 'U', 'U', 'U', 'U', 'R', 'R', 'R', 'R', 'R', 'D', 'D', 'D', 'L', 'L', 'L', 'U', 'R'], optimal: 10, repeat: true, defRep: 5,
+                    hazards: [[4, 3], [3, 4], [5, 4]]
+                }
+            ];
+
+            return specs.map((spec, idx) => {
+                const traced = tracePath(spec.start, spec.moves);
+                const grid = buildArena(traced.coords, {
+                    hazards: spec.hazards,
+                    extraPaths: spec.extraPaths
+                });
+                return {
+                    id: idx + 1,
+                    title: spec.title,
+                    subtitle: spec.subtitle,
+                    instruction: spec.instruction,
+                    optimalBlocks: spec.optimal,
+                    allowRepeat: spec.repeat,
+                    defaultRepeatCount: spec.defRep || 3,
+                    availableBlocks: spec.repeat ? ['U', 'D', 'R', 'L', 'REPEAT'] : ['U', 'D', 'R', 'L'],
+                    start: spec.start,
+                    goal: traced.goal,
+                    grid: grid,
+                    initialProgram: spec.initialProgram || []
+                };
+            });
+        }
+
+        const LEVELS = createAll50Levels();
+
+        /* ==========================================================================
+           3. OYUN DURUMU VE BLOK TANIMLARI
+           ========================================================================== */
+        let currentLevelIndex = 0;
+        let completedLevels = {};
+        let programBlocks = [];
+        let playerPos = { r: 0, c: 0 };
+        let isRunning = false;
+        let executionQueue = [];
+        let executionIndex = 0;
+        let executionTimer = null;
+        let idCounter = 100;
+
+        function loadSavedProgress() {
+            try {
+                const saved = localStorage.getItem('kodilab_progress_v1');
+                if (saved) completedLevels = JSON.parse(saved) || {};
+            } catch (e) {
+                completedLevels = {};
+            }
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem('kodilab_progress_v1', JSON.stringify(completedLevels));
+            } catch (e) {}
+        }
+
+        const BLOCK_META = {
+            'U': { code: 'K', label: 'Yukarı', arrow: '↑', css: 'blk-U', dr: -1, dc: 0, eyeX: 0, eyeY: -3, jsFunc: 'yukariGit();' },
+            'D': { code: 'G', label: 'Aşağı',  arrow: '↓', css: 'blk-D', dr: 1,  dc: 0, eyeX: 0, eyeY: 3,  jsFunc: 'asagiGit();' },
+            'R': { code: 'D', label: 'Sağa',   arrow: '→', css: 'blk-R', dr: 0,  dc: 1, eyeX: 3.5, eyeY: 0, jsFunc: 'sagaGit();' },
+            'L': { code: 'B', label: 'Sola',   arrow: '←', css: 'blk-L', dr: 0,  dc: -1, eyeX: -3.5, eyeY: 0, jsFunc: 'solaGit();' }
+        };
+
+        /* ==========================================================================
+           4. HARİTA ÇİZİMİ VE NET GÖRSEL HİYERARŞİ
+           ========================================================================== */
+        function setGridHighlight(clsName) {
+            const grid = document.getElementById('game-grid');
+            grid.classList.remove('highlight-path', 'highlight-wall', 'highlight-hazard', 'highlight-reward');
+            if (clsName) grid.classList.add(clsName);
+        }
+
+        function loadLevel(index) {
+            resetLevelState();
+            currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
+            const level = LEVELS[currentLevelIndex];
+
+            document.getElementById('level-title').textContent = level.title;
+            document.getElementById('level-subtitle').textContent = level.subtitle;
+            document.getElementById('instruction-text').textContent = level.instruction;
+            document.getElementById('optimal-counter').textContent = level.optimalBlocks;
+            document.getElementById('level-progress-badge').textContent = `${level.id}/${LEVELS.length}`;
+
+            document.getElementById('btn-prev-lvl').disabled = currentLevelIndex === 0;
+            document.getElementById('btn-next-lvl').disabled = currentLevelIndex === LEVELS.length - 1;
+
+            programBlocks = JSON.parse(JSON.stringify(level.initialProgram || []));
+
+            renderLevelSelector();
+            renderGrid(level);
+            renderToolbox(level);
+            renderWorkspace();
+            resetPlayerPosition();
+        }
+
+        function prevLevel() {
+            if (currentLevelIndex > 0) loadLevel(currentLevelIndex - 1);
+        }
+
+        function nextLevelNav() {
+            if (currentLevelIndex < LEVELS.length - 1) loadLevel(currentLevelIndex + 1);
+        }
+
+        function renderLevelSelector() {
+            const container = document.getElementById('level-selector');
+            container.innerHTML = '';
+
+            let startIdx = Math.max(0, currentLevelIndex - 2);
+            let endIdx = Math.min(LEVELS.length - 1, startIdx + 4);
+            if (endIdx - startIdx < 4) startIdx = Math.max(0, endIdx - 4);
+
+            for (let idx = startIdx; idx <= endIdx; idx++) {
+                const lvl = LEVELS[idx];
+                const btn = document.createElement('button');
+                const isCurrent = idx === currentLevelIndex;
+                const stars = completedLevels[lvl.id] || 0;
+                btn.textContent = lvl.id;
+                btn.className = `w-7 h-7 rounded-full font-black text-xs flex items-center justify-center transition cursor-pointer ${
+                    isCurrent
+                        ? 'bg-amber-400 text-slate-950 ring-2 ring-white scale-110 shadow'
+                        : stars > 0
+                        ? 'bg-emerald-500 text-white hover:bg-emerald-400'
+                        : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+                }`;
+                btn.onclick = () => loadLevel(idx);
+                container.appendChild(btn);
+            }
+        }
+
+        function openLevelMapModal() {
+            const grid = document.getElementById('all-levels-grid');
+            grid.innerHTML = '';
+
+            const doneCount = Object.keys(completedLevels).length;
+            document.getElementById('map-progress-summary').textContent = `Tamamlanan: ${doneCount} / ${LEVELS.length} Bölüm`;
+
+            LEVELS.forEach((lvl, idx) => {
+                const stars = completedLevels[lvl.id] || 0;
+                const isCurrent = idx === currentLevelIndex;
+                const btn = document.createElement('button');
+                btn.className = `p-2 rounded-xl border-2 flex flex-col items-center justify-center transition cursor-pointer ${
+                    isCurrent
+                        ? 'bg-amber-100 border-amber-500 text-slate-900 ring-2 ring-amber-400'
+                        : stars > 0
+                        ? 'bg-emerald-50 border-emerald-400 text-emerald-950 hover:bg-emerald-100'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`;
+                btn.innerHTML = `
+                    <span class="font-black text-sm">${lvl.id} ${stars > 0 ? '✓' : ''}</span>
+                    <span class="text-[9px] tracking-tighter mt-0.5">${stars > 0 ? '⭐'.repeat(stars) : '☆☆☆'}</span>
+                `;
+                btn.title = lvl.title;
+                btn.onclick = () => {
+                    closeLevelMapModal();
+                    loadLevel(idx);
+                };
+                grid.appendChild(btn);
+            });
+
+            document.getElementById('level-map-modal').classList.remove('hidden');
+        }
+
+        function closeLevelMapModal() {
+            document.getElementById('level-map-modal').classList.add('hidden');
+        }
+
+        function resetAllProgress() {
+            completedLevels = {};
+            saveProgress();
+            renderLevelSelector();
+            openLevelMapModal();
+        }
+
+        function renderGrid(level) {
+            const gridEl = document.getElementById('game-grid');
+            gridEl.innerHTML = '';
+
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const cellType = level.grid[r][c];
+                    const isGoal = (level.goal.r === r && level.goal.c === c);
+                    const cell = document.createElement('div');
+
+                    if (cellType === 'W') {
+                        // KATI DUVAR / ENGEL: Koyu lacivert-gri 3D mimari blok
+                        cell.className = 'cell-wall relative w-full h-full bg-[#1e293b] border border-[#0f172a] flex items-center justify-center';
+                        cell.innerHTML = `
+                            <div class="w-[82%] h-[82%] rounded-md bg-[#334155] border-t border-slate-500/40 shadow-[inset_0_-3px_0_#0f172a]"></div>
+                        `;
+                    } else if (cellType === 'H') {
+                        // TEHLİKE / TUZAK: Kırmızı uyarı zemini + sarı şeritli dikenli mayın
+                        cell.className = 'cell-hazard relative w-full h-full bg-[#fee2e2] border border-red-300 flex items-center justify-center';
+                        cell.innerHTML = `
+                            <div class="w-[84%] h-[84%] hazard-pulse flex items-center justify-center">
+                                <svg viewBox="0 0 64 64" class="w-full h-full drop-shadow">
+                                    <polygon points="32,3 39,14 52,11 49,24 61,32 49,40 52,53 39,50 32,61 25,50 12,53 15,40 3,32 15,24 12,11 25,14" fill="#ef4444" stroke="#991b1b" stroke-width="2.5"/>
+                                    <circle cx="32" cy="32" r="14" fill="#facc15" stroke="#b91c1c" stroke-width="3"/>
+                                    <text x="32" y="38" text-anchor="middle" font-size="20" font-weight="900" fill="#991b1b">!</text>
+                                </svg>
+                            </div>
+                        `;
+                    } else {
+                        // YÜRÜNEBİLİR YOL: Tamamen temiz, düz açık beyaz/fildişi karo
+                        cell.className = `cell-path ${isGoal ? 'cell-reward' : ''} relative w-full h-full bg-[#f8fafc] border border-[#e2e8f0] flex items-center justify-center`;
+
+                        if (isGoal) {
+                            // ÖDÜL / HEDEF: Parlayan altın ışık halesi + süzülen Altın Elmas
+                            cell.innerHTML = `
+                                <div class="absolute inset-1 rounded-full bg-amber-300/45 border-2 border-amber-400 halo-pulse"></div>
+                                <div class="w-[84%] h-[84%] reward-float relative z-10 flex items-center justify-center">
+                                    <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-[0_3px_6px_rgba(245,158,11,0.65)]">
+                                        <polygon points="50,8 86,38 50,92 14,38" fill="#facc15" stroke="#b45309" stroke-width="4" stroke-linejoin="round"/>
+                                        <polygon points="50,8 86,38 50,46" fill="#fef08a"/>
+                                        <polygon points="50,8 14,38 50,46" fill="#fde047"/>
+                                        <polygon points="50,46 86,38 50,92" fill="#f59e0b"/>
+                                        <circle cx="50" cy="40" r="7" fill="#ffffff" opacity="0.9"/>
+                                    </svg>
+                                </div>
+                            `;
+                        }
+                    }
+
+                    gridEl.appendChild(cell);
+                }
+            }
+        }
+
+        function resetPlayerPosition() {
+            const level = LEVELS[currentLevelIndex];
+            playerPos = { r: level.start.r, c: level.start.c };
+            const sprite = document.getElementById('kodi-sprite');
+            sprite.className = 'w-[88%] h-[88%] kodi-idle flex items-center justify-center relative';
+            document.getElementById('dizzy-stars').classList.add('hidden');
+            setKodiEyes(0, 0);
+            updatePlayerDOM(false);
+        }
+
+        function setKodiEyes(dx, dy) {
+            const eyes = document.getElementById('kodi-eyes');
+            if (eyes) eyes.setAttribute('transform', `translate(${dx}, ${dy})`);
+        }
+
+        function triggerDustPuff(r, c) {
+            const dust = document.getElementById('dust-layer');
+            dust.style.top = `${r * 12.5}%`;
+            dust.style.left = `${c * 12.5}%`;
+            dust.classList.remove('hidden');
+            const inner = dust.firstElementChild;
+            inner.classList.remove('dust-puff');
+            void inner.offsetWidth;
+            inner.classList.add('dust-puff');
+        }
+
+        function updatePlayerDOM(animateHop = true) {
+            const playerEl = document.getElementById('player-entity');
+            const sprite = document.getElementById('kodi-sprite');
+            playerEl.style.top = `${playerPos.r * 12.5}%`;
+            playerEl.style.left = `${playerPos.c * 12.5}%`;
+
+            if (animateHop) {
+                sprite.classList.remove('kodi-idle', 'kodi-hop');
+                void sprite.offsetWidth;
+                sprite.classList.add('kodi-hop');
+                setTimeout(() => {
+                    if (!isRunning) return;
+                    sprite.classList.remove('kodi-hop');
+                    sprite.classList.add('kodi-idle');
+                }, 330);
+            }
+        }
+
+        /* ==========================================================================
+           5. KOMUT BLOKLARI VE FAZLA BLOK CANLI SAYACI
+           ========================================================================== */
+        function renderToolbox(level) {
+            const toolbox = document.getElementById('toolbox-container');
+            toolbox.innerHTML = '';
+
+            level.availableBlocks.forEach(type => {
+                if (type === 'REPEAT') {
+                    const repBtn = document.createElement('div');
+                    repBtn.className = 'toolbox-item cursor-grab select-none';
+                    repBtn.draggable = true;
+                    repBtn.innerHTML = `
+                        <div class="repeat-header">
+                            <span>🔄 Tekrarla</span>
+                            <span class="bg-white text-pink-700 px-2 py-0.5 rounded-md font-black text-xs">${level.defaultRepeatCount || 3} kez</span>
+                        </div>
+                        <div class="repeat-body min-h-[34px] text-[11px] text-pink-800 font-extrabold pl-1">içine blok koy</div>
+                        <div class="repeat-footer"></div>
+                    `;
+                    repBtn.ondragstart = (e) => {
+                        e.dataTransfer.setData('text/plain', JSON.stringify({ action: 'NEW', type: 'REPEAT', count: level.defaultRepeatCount || 3 }));
+                    };
+                    repBtn.onclick = () => addBlockToWorkspace('REPEAT', null, level.defaultRepeatCount || 3);
+                    toolbox.appendChild(repBtn);
+                } else {
+                    const meta = BLOCK_META[type];
+                    const blockEl = document.createElement('div');
+                    blockEl.className = `code-block ${meta.css} toolbox-item`;
+                    blockEl.draggable = true;
+                    blockEl.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <span class="bg-white/25 px-1.5 py-0.5 rounded text-xs font-black">${meta.code}</span>
+                            <span class="text-base font-black">${meta.label}</span>
+                        </div>
+                        <span class="text-2xl leading-none font-black">${meta.arrow}</span>
+                    `;
+                    blockEl.ondragstart = (e) => {
+                        e.dataTransfer.setData('text/plain', JSON.stringify({ action: 'NEW', type: type }));
+                    };
+                    blockEl.onclick = () => addBlockToWorkspace(type);
+                    toolbox.appendChild(blockEl);
+                }
+            });
+        }
+
+        function addBlockToWorkspace(type, parentRepeatId = null, repeatCount = 3) {
+            if (isRunning) return;
+            const newBlock = {
+                id: 'blk-' + (++idCounter),
+                type: type
+            };
+            if (type === 'REPEAT') {
+                newBlock.count = repeatCount;
+                newBlock.children = [];
+            }
+
+            if (parentRepeatId) {
+                const parent = programBlocks.find(b => b.id === parentRepeatId);
+                if (parent && parent.children) {
+                    parent.children.push(newBlock);
+                }
+            } else {
+                programBlocks.push(newBlock);
+            }
+
+            playSnapSound();
+            renderWorkspace();
+        }
+
+        function removeBlockById(blockId) {
+            if (isRunning) return;
+            const idx = programBlocks.findIndex(b => b.id === blockId);
+            if (idx !== -1) {
+                programBlocks.splice(idx, 1);
+                playDeleteSound();
+                renderWorkspace();
+                return;
+            }
+            for (const b of programBlocks) {
+                if (b.type === 'REPEAT' && b.children) {
+                    const cIdx = b.children.findIndex(c => c.id === blockId);
+                    if (cIdx !== -1) {
+                        b.children.splice(cIdx, 1);
+                        playDeleteSound();
+                        renderWorkspace();
+                        return;
+                    }
+                }
+            }
+        }
+
+        function clearAllBlocks() {
+            if (isRunning || programBlocks.length === 0) return;
+            programBlocks = [];
+            playDeleteSound();
+            renderWorkspace();
+        }
+
+        function getTotalUsedBlocks() {
+            let count = 0;
+            programBlocks.forEach(b => {
+                count++;
+                if (b.type === 'REPEAT' && b.children) {
+                    count += b.children.length;
+                }
+            });
+            return count;
+        }
+
+        function updateHeaderBlockCounter(totalCount) {
+            const level = LEVELS[currentLevelIndex];
+            const counterEl = document.getElementById('block-counter');
+            const boxEl = document.getElementById('block-counter-box');
+            const excessBadge = document.getElementById('excess-badge');
+
+            counterEl.textContent = totalCount;
+
+            if (totalCount > level.optimalBlocks) {
+                counterEl.className = 'text-amber-400 text-base font-black';
+                boxEl.classList.add('border-amber-500/80', 'bg-amber-950/40');
+                excessBadge.classList.remove('hidden');
+            } else {
+                counterEl.className = 'text-cyan-400 text-base font-black';
+                boxEl.classList.remove('border-amber-500/80', 'bg-amber-950/40');
+                excessBadge.classList.add('hidden');
+            }
+        }
+
+        function renderWorkspace() {
+            const listEl = document.getElementById('program-list');
+            listEl.innerHTML = '';
+
+            let totalCount = 0;
+
+            programBlocks.forEach((block) => {
+                totalCount++;
+                if (block.type === 'REPEAT') {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'repeat-wrapper';
+                    wrapper.id = `dom-${block.id}`;
+                    wrapper.draggable = true;
+
+                    wrapper.ondragstart = (e) => {
+                        e.stopPropagation();
+                        e.dataTransfer.setData('text/plain', JSON.stringify({ action: 'MOVE', id: block.id }));
+                    };
+
+                    const header = document.createElement('div');
+                    header.className = 'repeat-header';
+                    header.innerHTML = `
+                        <span>🔄 Tekrarla</span>
+                        <div class="flex items-center gap-1">
+                            <select onchange="updateRepeatCount('${block.id}', this.value)" onclick="event.stopPropagation()"
+                                class="bg-white text-pink-700 font-black text-xs rounded-md px-1.5 py-0.5 cursor-pointer outline-none">
+                                ${[2, 3, 4, 5, 6].map(n => `<option value="${n}" ${block.count == n ? 'selected' : ''}>${n} kez</option>`).join('')}
+                            </select>
+                            <button onclick="event.stopPropagation(); removeBlockById('${block.id}')" title="Sil" class="text-pink-100 hover:text-white text-base font-black ml-1 cursor-pointer">&times;</button>
+                        </div>
+                    `;
+
+                    const body = document.createElement('div');
+                    body.className = 'repeat-body';
+                    body.ondragover = (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        body.classList.add('drag-over');
+                    };
+                    body.ondragleave = () => body.classList.remove('drag-over');
+                    body.ondrop = (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        body.classList.remove('drag-over');
+                        const raw = e.dataTransfer.getData('text/plain');
+                        if (!raw) return;
+                        const data = JSON.parse(raw);
+                        if (data.action === 'NEW' && data.type !== 'REPEAT') {
+                            addBlockToWorkspace(data.type, block.id);
+                        } else if (data.action === 'MOVE' && data.id !== block.id) {
+                            moveExistingBlock(data.id, block.id);
+                        }
+                    };
+
+                    if (block.children.length === 0) {
+                        body.innerHTML = `<span class="text-[11px] text-pink-700/80 font-extrabold px-2 py-2">Yön bloğunu buraya bırak</span>`;
+                    } else {
+                        block.children.forEach(child => {
+                            totalCount++;
+                            body.appendChild(createDirectionBlockDOM(child));
+                        });
+                    }
+
+                    const footer = document.createElement('div');
+                    footer.className = 'repeat-footer';
+
+                    wrapper.appendChild(header);
+                    wrapper.appendChild(body);
+                    wrapper.appendChild(footer);
+                    listEl.appendChild(wrapper);
+                } else {
+                    listEl.appendChild(createDirectionBlockDOM(block));
+                }
+            });
+
+            updateHeaderBlockCounter(totalCount);
+        }
+
+        function createDirectionBlockDOM(block) {
+            const meta = BLOCK_META[block.type];
+            const el = document.createElement('div');
+            el.className = `code-block ${meta.css} group`;
+            el.id = `dom-${block.id}`;
+            el.draggable = true;
+            el.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <span class="bg-white/25 px-1.5 py-0.5 rounded text-xs font-black">${meta.code}</span>
+                    <span class="text-base font-black">${meta.label}</span>
+                </div>
+                <span class="text-2xl leading-none font-black">${meta.arrow}</span>
+                <button onclick="event.stopPropagation(); removeBlockById('${block.id}')" title="Bloğu Sil"
+                    class="opacity-0 group-hover:opacity-100 absolute -right-2 -top-2 w-5 h-5 rounded-full bg-red-600 text-white text-xs font-black flex items-center justify-center shadow transition cursor-pointer">
+                    &times;
+                </button>
+            `;
+
+            el.ondragstart = (e) => {
+                e.stopPropagation();
+                e.dataTransfer.setData('text/plain', JSON.stringify({ action: 'MOVE', id: block.id }));
+            };
+
+            return el;
+        }
+
+        function updateRepeatCount(blockId, newVal) {
+            const blk = programBlocks.find(b => b.id === blockId);
+            if (blk) {
+                blk.count = parseInt(newVal, 10);
+                playSnapSound();
+            }
+        }
+
+        /* ==========================================================================
+           6. SÜRÜKLE - BIRAK VE SOLA SÜRÜKLE-SİL
+           ========================================================================== */
+        function handleWorkspaceDragOver(e) {
+            e.preventDefault();
+        }
+
+        function handleWorkspaceDrop(e) {
+            e.preventDefault();
+            const raw = e.dataTransfer.getData('text/plain');
+            if (!raw) return;
+            const data = JSON.parse(raw);
+
+            if (data.action === 'NEW') {
+                addBlockToWorkspace(data.type, null, data.count || 3);
+            } else if (data.action === 'MOVE') {
+                moveExistingBlock(data.id, null);
+            }
+        }
+
+        function moveExistingBlock(blockId, targetRepeatId) {
+            let movedBlock = null;
+            const topIdx = programBlocks.findIndex(b => b.id === blockId);
+            if (topIdx !== -1) {
+                movedBlock = programBlocks.splice(topIdx, 1)[0];
+            } else {
+                for (const b of programBlocks) {
+                    if (b.type === 'REPEAT' && b.children) {
+                        const cIdx = b.children.findIndex(c => c.id === blockId);
+                        if (cIdx !== -1) {
+                            movedBlock = b.children.splice(cIdx, 1)[0];
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!movedBlock) return;
+
+            if (targetRepeatId && movedBlock.type !== 'REPEAT') {
+                const target = programBlocks.find(b => b.id === targetRepeatId);
+                if (target) target.children.push(movedBlock);
+            } else {
+                programBlocks.push(movedBlock);
+            }
+
+            playSnapSound();
+            renderWorkspace();
+        }
+
+        function handleTrashDragOver(e) {
+            e.preventDefault();
+            document.getElementById('trash-can').classList.add('scale-115', 'bg-red-600', 'border-red-300');
+        }
+        function handleTrashDragLeave() {
+            document.getElementById('trash-can').classList.remove('scale-115', 'bg-red-600', 'border-red-300');
+        }
+        function handleTrashDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            handleTrashDragLeave();
+            const raw = e.dataTransfer.getData('text/plain');
+            if (!raw) return;
+            const data = JSON.parse(raw);
+            if (data.action === 'MOVE' && data.id) {
+                removeBlockById(data.id);
+            }
+        }
+
+        function handleToolboxDragOver(e) {
+            e.preventDefault();
+            document.getElementById('toolbox-panel').classList.add('toolbox-delete-active');
+            document.getElementById('toolbox-delete-overlay').classList.remove('hidden');
+        }
+
+        function handleToolboxDragLeave(e) {
+            const panel = document.getElementById('toolbox-panel');
+            if (!panel.contains(e.relatedTarget)) {
+                panel.classList.remove('toolbox-delete-active');
+                document.getElementById('toolbox-delete-overlay').classList.add('hidden');
+            }
+        }
+
+        function handleToolboxDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('toolbox-panel').classList.remove('toolbox-delete-active');
+            document.getElementById('toolbox-delete-overlay').classList.add('hidden');
+
+            const raw = e.dataTransfer.getData('text/plain');
+            if (!raw) return;
+            const data = JSON.parse(raw);
+            if (data.action === 'MOVE' && data.id) {
+                removeBlockById(data.id);
+            }
+        }
+
+        /* ==========================================================================
+           7. PROGRAM YÜRÜTME MOTORU & FAZLA BLOK KONTROLÜ
+           ========================================================================== */
+        function buildExecutionQueue() {
+            const queue = [];
+            programBlocks.forEach(block => {
+                if (block.type === 'REPEAT') {
+                    for (let i = 0; i < block.count; i++) {
+                        block.children.forEach(child => {
+                            queue.push({ dir: child.type, blockId: child.id });
+                        });
+                    }
+                } else {
+                    queue.push({ dir: block.type, blockId: block.id });
+                }
+            });
+            return queue;
+        }
+
+        function clearActiveHighlights() {
+            document.querySelectorAll('.active-executing').forEach(el => {
+                el.classList.remove('active-executing');
+            });
+        }
+
+        function runProgram() {
+            if (isRunning) return;
+            initAudio();
+
+            executionQueue = buildExecutionQueue();
+            if (executionQueue.length === 0) {
+                showResultModal({
+                    type: 'error',
+                    title: "Komut Dizisi Boş!",
+                    message: "Kodi'yi hareket ettirmek için önce 'Komut Blokları' bölümünden blok eklemelisin.",
+                    icon: "🤖"
+                });
+                return;
+            }
+
+            resetPlayerPosition();
+            isRunning = true;
+            executionIndex = 0;
+
+            document.getElementById('btn-run').classList.add('hidden');
+            document.getElementById('btn-reset').classList.remove('hidden');
+            document.getElementById('btn-step').disabled = true;
+
+            executionTimer = setInterval(() => {
+                executeNextStep();
+            }, 430);
+        }
+
+        function stepProgram() {
+            initAudio();
+            if (!isRunning) {
+                executionQueue = buildExecutionQueue();
+                if (executionQueue.length === 0) {
+                    showResultModal({
+                        type: 'error',
+                        title: "Komut Dizisi Boş!",
+                        message: "Adım atmak için önce çalışma alanına blok ekle.",
+                        icon: "🤖"
+                    });
+                    return;
+                }
+                resetPlayerPosition();
+                isRunning = true;
+                executionIndex = 0;
+                document.getElementById('btn-run').classList.add('hidden');
+                document.getElementById('btn-reset').classList.remove('hidden');
+            }
+            executeNextStep();
+        }
+
+        function handleCollision(title, message, icon) {
+            stopExecution();
+            playBumpSound();
+            const sprite = document.getElementById('kodi-sprite');
+            sprite.classList.remove('kodi-idle', 'kodi-hop', 'kodi-shake');
+            void sprite.offsetWidth;
+            sprite.classList.add('kodi-shake');
+            document.getElementById('dizzy-stars').classList.remove('hidden');
+
+            setTimeout(() => {
+                showResultModal({
+                    type: 'error',
+                    title,
+                    message,
+                    icon
+                });
+            }, 420);
+        }
+
+        function executeNextStep() {
+            clearActiveHighlights();
+
+            if (executionIndex >= executionQueue.length) {
+                handleCollision(
+                    "Ödüle Ulaşılamadı!",
+                    "Tüm komutlar bitti ama Kodi henüz Altın Elmas ödülüne varamadı. Eksik adımları ekle!",
+                    "🧭"
+                );
+                return;
+            }
+
+            const step = executionQueue[executionIndex];
+            executionIndex++;
+
+            const domBlock = document.getElementById(`dom-${step.blockId}`);
+            if (domBlock) domBlock.classList.add('active-executing');
+
+            const meta = BLOCK_META[step.dir];
+            setKodiEyes(meta.eyeX, meta.eyeY);
+
+            const nextR = playerPos.r + meta.dr;
+            const nextC = playerPos.c + meta.dc;
+            const level = LEVELS[currentLevelIndex];
+
+            // 1. Duvar / Engel veya Sınır Kontrolü
+            if (nextR < 0 || nextR >= 8 || nextC < 0 || nextC >= 8 || level.grid[nextR][nextC] === 'W') {
+                handleCollision(
+                    "Duvara Çarptın!",
+                    "Koyu lacivert duvarlardan geçemezsin! Yalnızca beyaz yol karelerinde ilerlemelisin.",
+                    "🧱"
+                );
+                return;
+            }
+
+            // Toz bulutu bırak ve hareket et
+            triggerDustPuff(playerPos.r, playerPos.c);
+            playerPos = { r: nextR, c: nextC };
+            updatePlayerDOM(true);
+            playMoveSound();
+
+            // 2. Kırmızı Tehlike Tuzağı Kontrolü
+            if (level.grid[nextR][nextC] === 'H') {
+                handleCollision(
+                    "Kırmızı Tehlike Tuzağı!",
+                    "Kırmızı uyarı karesine bastın! Tuzakların etrafından dolaşarak Altın Elmasa ulaş.",
+                    "⚠️"
+                );
+                return;
+            }
+
+            // 3. Altın Elmas Ödülüne Ulaşma Kontrolü
+            if (level.goal.r === nextR && level.goal.c === nextC) {
+                stopExecution();
+                const sprite = document.getElementById('kodi-sprite');
+                sprite.classList.remove('kodi-idle', 'kodi-hop');
+                sprite.classList.add('kodi-victory');
+
+                const usedBlocks = getTotalUsedBlocks();
+                const hasUnusedSteps = executionIndex < executionQueue.length;
+                const isExcess = usedBlocks > level.optimalBlocks || hasUnusedSteps;
+                const earnedStars = isExcess ? 2 : 3;
+
+                completedLevels[level.id] = Math.max(completedLevels[level.id] || 0, earnedStars);
+                saveProgress();
+                renderLevelSelector();
+
+                setTimeout(() => {
+                    playWinSound(!isExcess);
+                    if (isExcess) {
+                        showResultModal({
+                            type: 'excess',
+                            title: "Hedefe Ulaştın Ama Fazla Blok Kullandın!",
+                            message: "Altın Elması aldın ancak daha az blok kullanarak daha temiz bir algoritma yazabilirsin.",
+                            icon: "⚠️",
+                            stars: 2,
+                            used: usedBlocks,
+                            ideal: level.optimalBlocks
+                        });
+                    } else {
+                        showResultModal({
+                            type: 'perfect',
+                            title: "Mükemmel Algoritma!",
+                            message: `Harika iş çıkardın! Tam olarak ideal blok sayısıyla (${usedBlocks} blok) Altın Elmas ödülünü topladın!`,
+                            icon: "💎",
+                            stars: 3
+                        });
+                    }
+                }, 360);
+                return;
+            }
+        }
+
+        function stopExecution() {
+            isRunning = false;
+            if (executionTimer) {
+                clearInterval(executionTimer);
+                executionTimer = null;
+            }
+            document.getElementById('btn-step').disabled = false;
+        }
+
+        function resetLevelState() {
+            stopExecution();
+            clearActiveHighlights();
+            resetPlayerPosition();
+            document.getElementById('btn-run').classList.remove('hidden');
+            document.getElementById('btn-reset').classList.add('hidden');
+        }
+
+        /* ==========================================================================
+           8. SONUÇ MODALI (MÜKEMMEL / FAZLA BLOK UYARISI / HATA) VE KONFETİ
+           ========================================================================== */
+        function spawnConfetti() {
+            const container = document.getElementById('confetti-container');
+            container.innerHTML = '';
+            const colors = ['#facc15', '#3b82f6', '#22c55e', '#ec4899', '#8b5cf6'];
+            for (let i = 0; i < 28; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = `${Math.random() * 100}%`;
+                piece.style.backgroundColor = colors[i % colors.length];
+                piece.style.animationDelay = `${Math.random() * 0.35}s`;
+                container.appendChild(piece);
+            }
+        }
+
+        function showResultModal(opts) {
+            const modal = document.getElementById('feedback-modal');
+            const card = document.getElementById('modal-card');
+            const iconWrap = document.getElementById('modal-icon');
+            const titleEl = document.getElementById('modal-title');
+            const msgEl = document.getElementById('modal-message');
+            const compBox = document.getElementById('excess-comparison-box');
+            const starsEl = document.getElementById('modal-stars');
+            const retryBtn = document.getElementById('modal-retry-btn');
+            const nextBtn = document.getElementById('modal-next-btn');
+
+            document.getElementById('confetti-container').innerHTML = '';
+            titleEl.textContent = opts.title;
+            msgEl.textContent = opts.message;
+            iconWrap.textContent = opts.icon;
+
+            if (opts.type === 'perfect') {
+                card.className = 'bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-4 border-emerald-400 relative overflow-hidden';
+                iconWrap.className = 'w-20 h-20 mx-auto mb-3 flex items-center justify-center rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-5xl relative z-10';
+                compBox.classList.add('hidden');
+                starsEl.classList.remove('hidden');
+                starsEl.innerHTML = '<span>⭐</span><span>⭐</span><span>⭐</span>';
+                retryBtn.textContent = 'Tekrar Oyna';
+                nextBtn.classList.remove('hidden');
+                nextBtn.textContent = currentLevelIndex < LEVELS.length - 1 ? 'Sonraki Bölüm →' : 'Baştan Başla ↻';
+                spawnConfetti();
+            } else if (opts.type === 'excess') {
+                card.className = 'bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-4 border-amber-400 relative overflow-hidden';
+                iconWrap.className = 'w-20 h-20 mx-auto mb-3 flex items-center justify-center rounded-2xl bg-amber-50 border-2 border-amber-300 text-5xl relative z-10';
+                compBox.classList.remove('hidden');
+                document.getElementById('modal-used-blocks').textContent = `${opts.used} Blok`;
+                document.getElementById('modal-ideal-blocks').textContent = `${opts.ideal} Blok`;
+                starsEl.classList.remove('hidden');
+                starsEl.innerHTML = '<span>⭐</span><span>⭐</span><span class="opacity-25">⭐</span>';
+                retryBtn.textContent = 'Fazla Blokları Düzelt (3 Yıldız İçin)';
+                nextBtn.classList.remove('hidden');
+                nextBtn.textContent = currentLevelIndex < LEVELS.length - 1 ? '2 Yıldızla Sonraki Bölüme Geç →' : 'Bitir';
+            } else {
+                card.className = 'bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border-4 border-red-400 relative overflow-hidden';
+                iconWrap.className = 'w-20 h-20 mx-auto mb-3 flex items-center justify-center rounded-2xl bg-red-50 border-2 border-red-300 text-5xl relative z-10';
+                compBox.classList.add('hidden');
+                starsEl.classList.add('hidden');
+                retryBtn.textContent = 'Tekrar Dene';
+                nextBtn.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeFeedbackModal() {
+            document.getElementById('feedback-modal').classList.add('hidden');
+        }
+
+        function nextLevel() {
+            closeFeedbackModal();
+            const nextIdx = (currentLevelIndex + 1) % LEVELS.length;
+            loadLevel(nextIdx);
+        }
+
+        function openCodeModal() {
+            let codeLines = ["// KodiLab Algoritma Kodu:"];
+            if (programBlocks.length === 0) {
+                codeLines.push("// Henüz komut bloğu eklenmedi.");
+            } else {
+                programBlocks.forEach((blk) => {
+                    if (blk.type === 'REPEAT') {
+                        codeLines.push(`for (let adim = 0; adim < ${blk.count}; adim++) {`);
+                        if (blk.children.length === 0) {
+                            codeLines.push("  // Döngü içi boş");
+                        } else {
+                            blk.children.forEach(ch => {
+                                codeLines.push(`  kodi.${BLOCK_META[ch.type].jsFunc}`);
+                            });
+                        }
+                        codeLines.push("}");
+                    } else {
+                        codeLines.push(`kodi.${BLOCK_META[blk.type].jsFunc}`);
+                    }
+                });
+            }
+
+            document.getElementById('generated-js-code').textContent = codeLines.join('\n');
+            document.getElementById('code-modal').classList.remove('hidden');
+        }
+
+        function closeCodeModal() {
+            document.getElementById('code-modal').classList.add('hidden');
+        }
+
+        function copyGeneratedCode() {
+            const text = document.getElementById('generated-js-code').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            const btn = document.getElementById('copy-code-btn');
+            btn.textContent = "Kopyalandı ✓";
+            setTimeout(() => { btn.textContent = "Kodu Kopyala"; }, 1500);
+        }
+
+        window.onload = () => {
+            loadSavedProgress();
+            loadLevel(0);
+        };
+    </script>
+</body>
+</html>

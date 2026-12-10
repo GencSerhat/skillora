@@ -26,6 +26,24 @@ export const codingGames = [
     file: 'games/coding/robot-journey/index.html',
     image: 'images/games/coding/robot-journey.webp',
   },
+  {
+    id: 'kodilab',
+    title: 'KodiLab – Algoritma Macerası',
+    description: 'Komut bloklarını birleştir, Kodi’yi yönlendir ve algoritma bulmacalarını çöz.',
+    level: '50 Bölüm',
+    skills: 'Komut sırası, döngüler, hata ayıklama',
+    file: 'games/coding/kodilab/index.html',
+    image: 'images/games/coding/kodilab.png',
+  },
+  {
+    id: 'tuylu-yolcu',
+    title: 'Pofuduk’un Yıldız Rotası',
+    description: 'Ok komutlarını sırala, yıldızları topla ve Pofuduk’u hedefe ulaştır.',
+    level: '30 Seviye',
+    skills: 'Komut sırası, algoritma, problem çözme',
+    file: 'games/coding/tuylu-yolcu/index.html',
+    image: 'images/games/coding/tuylu-yolcu.png',
+  },
 ];
 
 export const codingCategory = {
